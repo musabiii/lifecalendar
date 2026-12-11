@@ -32,7 +32,15 @@
             <button class="button" id="view-weeks" aria-pressed="false">Недели</button>
             <button class="button" id="view-months" aria-pressed="true">Месяцы</button>
           </div>
-          <button class="button" id="lookup">Найти дату</button><button class="button" id="jump">Найти сегодня</button><button class="button" id="print-calendar">Печать</button>
+          <button class="button" id="lookup">Найти дату</button><button class="button" id="jump">Найти сегодня</button>
+          <details class="print-menu" id="print-menu">
+            <summary class="button" id="print-calendar">Печать <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+            <div class="print-options" role="group" aria-label="Варианты печати">
+              <button class="button" type="button" data-print-mode="color">Как есть</button>
+              <button class="button" type="button" data-print-mode="monochrome">Чёрно-белый</button>
+              <button class="button" type="button" data-print-mode="empty">Пустые плитки</button>
+            </div>
+          </details>
         </div>
       </div>
       <p class="status" id="status" role="status"></p>

@@ -13,6 +13,21 @@ const hatches = [
   ['path', {d:'M0 2h3 M3 5h3'}],
   ['path', {d:'M0 0h3v3H0z M3 3h3v3H3z', fill:'#111', stroke:'none'}]
 ];
+const monochrome = {
+  past:'#454545', future:'#fafafa', current:'#fafafa',
+  outline:'#777', currentOutline:'#111', markFill:'#fff', markStroke:'#111'
+};
+const empty = { ...monochrome, past:'#fff', future:'#fff', current:'#fff' };
+
+function colorPalette() {
+  const styles = getComputedStyle(document.documentElement);
+  const color = name => styles.getPropertyValue(name).trim();
+  return {
+    past:color('--past'), future:color('--future'), current:color('--sheet'),
+    outline:color('--line'), currentOutline:color('--orange'), event:color('--event-mark'),
+    markFill:color('--event-mark'), markStroke:color('--sheet')
+  };
+}
 
 function svg(tag, attributes = {}, text) {
   const node = document.createElementNS(svgNS, tag);
@@ -29,15 +44,19 @@ function periodPattern(id, index) {
   return pattern;
 }
 
-function drawTile(group, x, y, width, height, {past, current, marked, fills = []}) {
+function tileFill(past, current, marked, palette) {
+  return (marked && palette.event) || (current ? palette.current : past ? palette.past : palette.future);
+}
+
+function drawTile(group, x, y, width, height, {past, current, marked, fills = []}, palette) {
   const rect = {x, y, width, height, rx:0.65};
-  group.append(svg('rect', {...rect, fill:past && !fills.length ? '#454545' : '#fafafa'}));
+  group.append(svg('rect', {...rect, fill:fills.length ? palette.future : tileFill(past,current,marked,palette)}));
   for (const [index,fill] of fills.entries()) {
     const part = width/fills.length;
     group.append(svg('rect', {x:x+index*part, y, width:part, height, fill}));
   }
-  group.append(svg('rect', {...rect, fill:'none', stroke:current ? '#111' : '#777', 'stroke-width':current ? 1.6 : 0.9}));
-  if (marked) group.append(svg('path', {d:diamond(x+width/2,y+height/2), fill:'#fff', stroke:'#111', 'stroke-width':0.9}));
+  group.append(svg('rect', {...rect, fill:'none', stroke:current ? palette.currentOutline : palette.outline, 'stroke-width':current ? 1.6 : 0.9}));
+  if (marked && (!palette.event || fills.length)) group.append(svg('path', {d:diamond(x+width/2,y+height/2), fill:palette.markFill, stroke:palette.markStroke, 'stroke-width':0.9}));
 }
 
 function rectangle(x,y,width,height) {
@@ -51,9 +70,12 @@ function diamond(cx,cy) {
   return `M${x} ${y}l3.2 3.2-3.2 3.2-3.2-3.2z`;
 }
 
-function drawMapTiles(cells, columns, tileWidth, columnX, rowY, today, patterns) {
-  const fills = new Map([['#454545', []], ['#fafafa', []]]);
-  for (const fill of patterns.values()) fills.set(fill,[]);
+function drawMapTiles(cells, {columns, tileWidth, columnX, rowY, today, periodFills, palette, isEmpty}) {
+  const fills = new Map();
+  function addFill(color,path) {
+    if (!fills.has(color)) fills.set(color,[]);
+    fills.get(color).push(path);
+  }
   const outlines = [];
   const currentOutlines = [];
   const marks = [];
@@ -62,31 +84,34 @@ function drawMapTiles(cells, columns, tileWidth, columnX, rowY, today, patterns)
     const x = columnX(index%columns);
     const y = rowY(Math.floor(index/columns));
     const tile = rectangle(x,y,tileWidth,tileHeight);
-    if (cell.periods.length) {
+    const current = !isEmpty && cell.from <= today && today < cell.to;
+    const marked = !isEmpty && cell.events.length > 0;
+    const hasPeriod = !isEmpty && cell.periods.length > 0;
+    if (hasPeriod) {
       const partWidth = tileWidth/cell.periods.length;
       cell.periods.forEach((period,part) => {
-        fills.get(patterns.get(period.id)).push(rectangle(x + part*partWidth,y,partWidth,tileHeight));
+        addFill(periodFills.get(period.id),rectangle(x + part*partWidth,y,partWidth,tileHeight));
       });
     } else {
-      fills.get(cell.to <= today ? '#454545' : '#fafafa').push(tile);
+      addFill(tileFill(cell.to <= today,current,marked,palette),tile);
     }
-    if (cell.from <= today && today < cell.to) currentOutlines.push(tile);
+    if (current) currentOutlines.push(tile);
     else outlines.push(tile);
-    if (cell.events.length) marks.push(diamond(x+tileWidth/2,y+tileHeight/2));
+    if (marked && (!palette.event || hasPeriod)) marks.push(diamond(x+tileWidth/2,y+tileHeight/2));
   });
   const group = svg('g');
   for (const [fill,parts] of fills) {
     if (parts.length) group.append(svg('path',{d:parts.join(''), fill}));
   }
-  group.append(svg('path',{d:outlines.join(''), fill:'none', stroke:'#777', 'stroke-width':0.9}));
-  if (currentOutlines.length) group.append(svg('path',{d:currentOutlines.join(''), fill:'none', stroke:'#111', 'stroke-width':1.6}));
-  if (marks.length) group.append(svg('path',{d:marks.join(''), fill:'#fff', stroke:'#111', 'stroke-width':0.9}));
+  group.append(svg('path',{d:outlines.join(''), fill:'none', stroke:palette.outline, 'stroke-width':0.9}));
+  if (currentOutlines.length) group.append(svg('path',{d:currentOutlines.join(''), fill:'none', stroke:palette.currentOutline, 'stroke-width':1.6}));
+  if (marks.length) group.append(svg('path',{d:marks.join(''), fill:palette.markFill, stroke:palette.markStroke, 'stroke-width':0.9}));
   return group;
 }
 
-function swatch(style) {
+function swatch(style, palette) {
   const icon = svg('svg', {viewBox:'0 0 24 12', width:24, height:12, 'aria-hidden':'true'});
-  drawTile(icon,1,1,22,10,style);
+  drawTile(icon,1,1,22,10,style,palette);
   return icon;
 }
 
@@ -101,7 +126,10 @@ function printEntry(label, icon) {
   return item;
 }
 
-export function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo, birth, decades}) {
+export function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo, birth, decades, mode}) {
+  const isEmpty = mode === 'empty';
+  const inColor = mode === 'color';
+  const palette = isEmpty ? empty : inColor ? colorPalette() : monochrome;
   const svgMap = sheet.querySelector('.print-map');
   const yearCount = Math.ceil(cells.length/columns);
   const width = 780;
@@ -118,13 +146,14 @@ export function renderPrintCalendar(sheet, {cells, columns, monthly, today, rang
   const orderedPeriods = new Map();
   const printedEvents = new Map();
   for (const cell of cells) {
-    if (!cell) continue;
+    if (!cell || isEmpty) continue;
     for (const period of cell.periods) orderedPeriods.set(period.id,period);
     for (const event of cell.events) printedEvents.set(event.id,event);
   }
   const periods = [...orderedPeriods.values()].sort((a,b) => a.start.localeCompare(b.start));
   const definitions = svg('defs');
-  const patterns = new Map(periods.map((period,index) => {
+  const periodFills = new Map(periods.map((period,index) => {
+    if (inColor) return [period.id,period.color];
     const id = `print-hatch-${index}`;
     definitions.append(periodPattern(id,index));
     return [period.id,`url(#${id})`];
@@ -140,26 +169,28 @@ export function renderPrintCalendar(sheet, {cells, columns, monthly, today, rang
     const attrs = {y:rowY(year)+6, 'font-weight':year%10 === 0 ? 700 : 400};
     labels.append(svg('text',{...attrs,x:0},birthYear+year),svg('text',{...attrs,x:55,'text-anchor':'end'},year));
   }
-  svgMap.replaceChildren(definitions,labels,drawMapTiles(cells,columns,tileWidth,columnX,rowY,today,patterns));
+  svgMap.replaceChildren(definitions,labels,drawMapTiles(cells,{columns,tileWidth,columnX,rowY,today,periodFills,palette,isEmpty}));
   const currentLabel = monthly ? 'Текущий месяц' : 'Текущая неделя';
-  sheet.querySelector('.print-caption').textContent = `${monthly ? 'По месяцам' : 'По неделям'} · ${range}${demo ? ' · Демо' : ''}`;
-  sheet.querySelector('.print-key').replaceChildren(
-    printEntry('Прожито',swatch({past:true})),
-    printEntry('Впереди',swatch({})),
-    printEntry(currentLabel,swatch({current:true})),
-    printEntry('Событие',swatch({marked:true}))
-  );
+  sheet.querySelector('.print-caption').textContent = `${monthly ? 'По месяцам' : 'По неделям'} · ${range}${demo ? ' · Демо' : ''}${isEmpty ? ' · Пустые плитки' : ''}`;
+  const key = sheet.querySelector('.print-key');
+  key.hidden = isEmpty;
+  key.replaceChildren(...(isEmpty ? [] : [
+    printEntry('Прожито',swatch({past:true},palette)),
+    printEntry('Впереди',swatch({},palette)),
+    printEntry(currentLabel,swatch({current:true},palette)),
+    printEntry('Событие',swatch({marked:true},palette))
+  ]));
   const periodList = sheet.querySelector('.print-period-list');
   periodList.parentElement.hidden = !periods.length;
   periodList.replaceChildren(...periods.map(period => {
-    const item = printEntry(`${period.name} · `,swatch({fills:[patterns.get(period.id)]}));
+    const item = printEntry(`${period.name} · `,swatch({fills:[periodFills.get(period.id)]},palette));
     const dates = document.createElement('span');
     dates.className = 'print-period-dates';
     dates.textContent = `${dateLabel(period.start)}-${dateLabel(period.end)}`;
     item.append(dates);
     return item;
   }));
-  sheet.querySelector('.print-pattern-note').hidden = periods.length <= hatches.length*3;
+  sheet.querySelector('.print-pattern-note').hidden = inColor || periods.length <= hatches.length*3;
   const eventList = sheet.querySelector('.print-event-list');
   eventList.parentElement.hidden = !printedEvents.size;
   const events = [...printedEvents.values()].sort((a,b) => a.date.localeCompare(b.date));

@@ -39,6 +39,7 @@ let firstIndex = 0;
 let lastIndex = 0;
 let gridFocus = null;
 let positionedToday;
+let printMode = 'monochrome';
 function anniversary(birth, offset) {
   const date = new Date(birth);
   const originalMonth = date.getUTCMonth();
@@ -619,14 +620,32 @@ $('period-delete').addEventListener('click', () => {
 window.addEventListener('focus', () => {
   if (!document.querySelector('dialog[open]') && positionedToday !== localToday()) render();
 });
-$('print-calendar').addEventListener('click', () => window.print());
+const printMenu = $('print-menu');
+printMenu.addEventListener('click', event => {
+  const option = event.target.closest('button[data-print-mode]');
+  if (!option) return;
+  printMode = option.dataset.printMode;
+  printMenu.open = false;
+  $('print-calendar').focus({preventScroll:true});
+  window.print();
+});
+printMenu.addEventListener('keydown', event => {
+  if (event.key !== 'Escape' || !printMenu.open) return;
+  event.preventDefault();
+  printMenu.open = false;
+  $('print-calendar').focus({preventScroll:true});
+});
+document.addEventListener('click', event => {
+  if (printMenu.open && !printMenu.contains(event.target)) printMenu.open = false;
+});
 window.addEventListener('beforeprint', () => {
   const today = localToday();
   if (positionedToday !== today) render();
   renderPrintCalendar($('print-sheet'),{
     cells, columns:columnsCount, monthly:state.view === 'months', today,
     range:$('range').textContent, demo:state.demo, birth:state.birth,
-    decades:nextDecades(parse(state.birth),today,state.horizon)
+    decades:nextDecades(parse(state.birth),today,state.horizon),
+    mode:printMode
   });
 });
 narrowChart.addEventListener('change', render);

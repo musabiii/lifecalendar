@@ -8,7 +8,7 @@
 body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Segoe UI",sans-serif }
 button,input,select,textarea { font:inherit }
 button { cursor:pointer; color:inherit }
-button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--orange); outline-offset:3px }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--orange); outline-offset:3px }
 .shell { max-width:1376px; margin:auto; padding-inline:clamp(16px,4.4vw,68px) }
 .masthead { border-bottom:1px solid var(--line) }
 .mast { min-height:69px; display:flex; align-items:center; justify-content:space-between; gap:16px }
@@ -37,6 +37,12 @@ h1,h2,h3,p { margin:0 }
 .chart { padding:21px 23px 20px }
 .chart-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px }
 .chart-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+.print-menu { position:relative }
+.print-menu summary { cursor:pointer; list-style:none }
+.print-menu summary::-webkit-details-marker { display:none }
+.print-menu[open] summary svg { transform:rotate(180deg) }
+.print-options { position:absolute; inset-block-start:calc(100% + 5px); inset-inline-end:0; z-index:4; display:grid; min-width:max-content; padding:4px; background:var(--sheet); border:1px solid var(--line); border-radius:6px; box-shadow:0 3px 12px #24353d17 }
+.print-options .button { justify-content:flex-start; border:0 }
 .scale { display:flex; border:1px solid var(--line); border-radius:5px; gap:2px; padding:2px }
 .scale .button { border:0; min-height:36px; padding:5px 10px }
 .scale .button[aria-pressed="true"] { background:var(--ink); color:#fff }
@@ -146,6 +152,7 @@ input[type="color"] { width:68px; cursor:pointer; padding:4px; background:var(--
   .workspace { grid-template-columns:minmax(0,1fr) 240px; gap:14px }
   .chart { padding:16px }
   .today,.milestones { padding:16px }
+  .print-options { position:static; margin-top:5px }
 }
 @media (max-width:760px) {
   .workspace { grid-template-columns:1fr; padding-top:12px }
