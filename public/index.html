@@ -28,8 +28,8 @@
         <div><h1 id="chart-title">Карта жизни</h1><p class="axis"><span id="range"></span><span id="mode-label"> · Демо</span></p></div>
         <div class="chart-controls">
           <div class="scale" role="group" aria-label="Масштаб карты">
-            <button class="button" id="view-weeks" aria-pressed="true">Недели</button>
-            <button class="button" id="view-months" aria-pressed="false">Месяцы</button>
+            <button class="button" id="view-weeks" aria-pressed="false">Недели</button>
+            <button class="button" id="view-months" aria-pressed="true">Месяцы</button>
           </div>
           <button class="button" id="lookup">Найти дату</button><button class="button" id="jump">Найти сегодня</button>
         </div>
@@ -120,7 +120,7 @@
   <div class="dialog-head"><h2 id="lookup-title">Найти дату</h2><button class="button close" type="button" aria-label="Закрыть">×</button></div>
   <form id="lookup-form">
     <label>Дата<input id="lookup-date" type="date" required></label>
-    <div class="actions"><button class="button primary" id="lookup-submit" type="submit">Открыть неделю</button></div>
+    <div class="actions"><button class="button primary" id="lookup-submit" type="submit">Открыть месяц</button></div>
   </form>
 </dialog>
 <dialog id="event-dialog" aria-labelledby="event-title">

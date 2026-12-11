@@ -62,7 +62,7 @@ function normalizeCalendar(data, defaultPeriods = []) {
     demo: data.demo === true,
     birth: data.birth,
     horizon: data.horizon,
-    view: data.view === 'months' ? 'months' : 'weeks',
+    view: data.view === 'weeks' ? 'weeks' : 'months',
     events: data.events.map(({ id, name, date, note = '' }) => ({ id, name, date, note })),
     periods: periods.map(({ id, name, start, end, color }) => ({ id, name, start, end, color }))
   };

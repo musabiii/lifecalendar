@@ -205,8 +205,8 @@
         <div><h1 id="chart-title">Карта жизни</h1><p class="axis"><span id="range"></span><span id="mode-label"> · Демо</span></p></div>
         <div class="chart-controls">
           <div class="scale" role="group" aria-label="Масштаб карты">
-            <button class="button" id="view-weeks" aria-pressed="true">Недели</button>
-            <button class="button" id="view-months" aria-pressed="false">Месяцы</button>
+            <button class="button" id="view-weeks" aria-pressed="false">Недели</button>
+            <button class="button" id="view-months" aria-pressed="true">Месяцы</button>
           </div>
           <button class="button" id="lookup">Найти дату</button><button class="button" id="jump">Найти сегодня</button>
         </div>
@@ -297,7 +297,7 @@
   <div class="dialog-head"><h2 id="lookup-title">Найти дату</h2><button class="button close" type="button" aria-label="Закрыть">×</button></div>
   <form id="lookup-form">
     <label>Дата<input id="lookup-date" type="date" required></label>
-    <div class="actions"><button class="button primary" id="lookup-submit" type="submit">Открыть неделю</button></div>
+    <div class="actions"><button class="button primary" id="lookup-submit" type="submit">Открыть месяц</button></div>
   </form>
 </dialog>
 <dialog id="event-dialog" aria-labelledby="event-title">
@@ -376,7 +376,7 @@ function normalizeCalendar(data, defaultPeriods = []) {
     demo: data.demo === true,
     birth: data.birth,
     horizon: data.horizon,
-    view: data.view === 'months' ? 'months' : 'weeks',
+    view: data.view === 'weeks' ? 'weeks' : 'months',
     events: data.events.map(({ id, name, date, note = '' }) => ({ id, name, date, note })),
     periods: periods.map(({ id, name, start, end, color }) => ({ id, name, start, end, color }))
   };
@@ -420,7 +420,7 @@ const iso = isoDate;
   const narrowChart = matchMedia('(max-width:760px)');
   const dates = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short', timeZone:'UTC'});
   const sample = {
-    demo:true, birth:'1994-06-18', horizon:90,
+    demo:true, birth:'1994-06-18', horizon:90, view:'months',
     periods:[
       {id:'sample-period1', name:'Учёба в вузе', start:'2012-09-01', end:'2016-06-30', color:'#6879aa'},
       {id:'sample-period2', name:'Жизнь в новом городе', start:'2018-06-01', end:'2022-07-31', color:'#508575'}
@@ -802,7 +802,7 @@ const iso = isoDate;
   });
   for (const view of ['weeks','months']) {
     $(`view-${view}`).addEventListener('click', () => {
-      if ((state.view || 'weeks') !== view) save({...state, view});
+      if (state.view !== view) save({...state, view});
     });
   }
   $('lookup').addEventListener('click', () => {
