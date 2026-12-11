@@ -91,6 +91,10 @@
   }
   button.cell:hover,button.cell:focus-visible { z-index:2; outline:2px solid var(--ink); outline-offset:1px }
   .chart-footer { margin-top:16px; padding-top:13px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:13px }
+  .decade-legend { margin-top:14px; padding-top:12px; border-top:1px solid var(--line) }
+  .decade-legend h2 { font-size:21px }
+  .decade-legend ul { display:grid; gap:3px; margin:7px 0 0; padding:0; list-style:none; color:var(--muted); font-size:13px }
+  .decade-legend strong { color:var(--ink) }
   .side { display:grid; gap:16px }
   .today { padding:21px; background:#e9ede5 }
   .today .eyebrow { margin-bottom:9px }
@@ -191,15 +195,17 @@
     .print-sheet { display:block }
     .print-sheet h1 { font:700 20pt/1 Georgia,serif; margin:0 0 2mm; letter-spacing:0 }
     .print-caption { font-size:10pt }
-    .print-map { display:block; height:auto; width:100%; max-height:213mm; break-inside:avoid }
+    .print-map { display:block; height:auto; width:100%; max-height:209mm; break-inside:avoid }
     .print-sheet ul { margin:0; padding:0; list-style:none }
     .print-key { display:flex; flex-wrap:wrap; gap:1.5mm 5mm; margin:2mm 0 2.5mm !important }
     .print-sheet li { overflow-wrap:anywhere; break-inside:avoid }
     .print-sheet li svg { vertical-align:middle; margin-right:1.5mm }
     .print-age-note,.print-pattern-note { font-size:8pt; margin-top:1.5mm }
     .print-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5mm; margin-top:3mm }
+    .print-details:has(.print-decades:not([hidden])) { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,0.8fr); gap:4mm }
     .print-details h2 { font:700 10pt/1.25 Arial,sans-serif; margin-bottom:1mm; break-after:avoid }
     .print-details li + li { margin-top:0.6mm }
+    .print-period-dates { white-space:nowrap }
   }
 </style>
 </head>
@@ -241,6 +247,10 @@
       <div class="ticks" aria-hidden="true"><span class="year"><span>Год</span><span>Лет</span></span><div class="columns" id="axis-ticks"></div></div>
       <div id="grid" role="group"></div>
       <div class="chart-footer"><span id="chart-help"></span><button class="button" id="new-event">Добавить событие</button></div>
+      <section class="decade-legend" id="decade-legend" aria-labelledby="decade-title" hidden>
+        <h2 id="decade-title">Следующие десятилетия</h2>
+        <ul id="decade-list"></ul>
+      </section>
     </section>
     <aside class="side" aria-label="Сегодня, периоды и события">
       <section class="panel today" aria-labelledby="today-title">
@@ -273,6 +283,7 @@
   <div class="print-details">
     <section><h2>Периоды</h2><ul class="print-period-list"></ul><p class="print-pattern-note" hidden>Если штриховка повторяется, сверяйте даты в списке.</p></section>
     <section><h2>События</h2><ul class="print-event-list"></ul></section>
+    <section class="print-decades" hidden><h2>Следующие десятилетия</h2><ul class="print-decade-list"></ul></section>
   </div>
 </section>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
@@ -538,7 +549,7 @@ function printEntry(label, icon) {
   return item;
 }
 
-function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo, birth}) {
+function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo, birth, decades}) {
   const svgMap = sheet.querySelector('.print-map');
   const yearCount = Math.ceil(cells.length/columns);
   const width = 780;
@@ -588,10 +599,14 @@ function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo
   );
   const periodList = sheet.querySelector('.print-period-list');
   periodList.parentElement.hidden = !periods.length;
-  periodList.replaceChildren(...periods.map(period => printEntry(
-    `${period.name} · ${dateLabel(period.start)}-${dateLabel(period.end)}`,
-    swatch({fills:[patterns.get(period.id)]})
-  )));
+  periodList.replaceChildren(...periods.map(period => {
+    const item = printEntry(`${period.name} · `,swatch({fills:[patterns.get(period.id)]}));
+    const dates = document.createElement('span');
+    dates.className = 'print-period-dates';
+    dates.textContent = `${dateLabel(period.start)}-${dateLabel(period.end)}`;
+    item.append(dates);
+    return item;
+  }));
   sheet.querySelector('.print-pattern-note').hidden = periods.length <= hatches.length*3;
   const eventList = sheet.querySelector('.print-event-list');
   eventList.parentElement.hidden = !printedEvents.size;
@@ -599,6 +614,9 @@ function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo
   eventList.replaceChildren(...events.map(event => printEntry(
     `${printDate.format(new Date(event.date+'T00:00:00Z'))} · ${event.name}`
   )));
+  const decadeList = sheet.querySelector('.print-decade-list');
+  decadeList.parentElement.hidden = !decades.length;
+  decadeList.replaceChildren(...decades.map(({age,remaining}) => printEntry(`${age} — ${remaining}`)));
   const note = sheet.querySelector('.print-age-note');
   note.textContent = monthly ? 'Возраст в строке показывает, сколько лет исполняется в этом календарном году.' : 'Каждая строка начинается в день рождения.';
 }
@@ -674,7 +692,7 @@ const iso = isoDate;
   function formatPeriodMonth(date) {
     return `${date.slice(5,7)}.${date.slice(0,4)}`;
   }
-  function formatDuration(from, to, {compact = false} = {}) {
+  function fullMonthsBetween(from, to) {
     const start = new Date(from);
     const end = new Date(to);
     const year = end.getUTCFullYear();
@@ -682,13 +700,37 @@ const iso = isoDate;
     const daysInMonth = (monthStart(year,month+1)-monthStart(year,month))/day;
     const elapsedMonthDay = Math.min(start.getUTCDate(),daysInMonth);
     const difference = (year-start.getUTCFullYear())*12 + month-start.getUTCMonth();
-    const fullMonths = difference - Number(end.getUTCDate() < elapsedMonthDay);
+    return difference - Number(end.getUTCDate() < elapsedMonthDay);
+  }
+  function formatDuration(from, to, {compact = false} = {}) {
+    const fullMonths = fullMonthsBetween(from,to);
     const years = Math.floor(fullMonths/12);
     const months = fullMonths%12;
     const units = [];
     if (years) units.push(compact ? `${years} г.` : yearUnits.format(years));
     if (months) units.push(compact ? `${months} мес.` : monthUnits.format(months));
     return units.join(compact ? ' ' : ' и ') || (compact ? '< 1 мес.' : 'меньше месяца');
+  }
+  function nextDecades(birth,today,horizon) {
+    const first = (Math.floor(ageAt(birth,today)/10)+1)*10;
+    const list = [];
+    for (let age = first; age <= horizon; age += 10) {
+      const months = fullMonthsBetween(today,anniversary(birth,age));
+      const remaining = months >= 12 ? `через ${yearUnits.format(Math.floor(months/12))}`
+        : months > 0 ? `через ${monthUnits.format(months)}` : 'меньше чем через месяц';
+      list.push({age:yearUnits.format(age),remaining});
+    }
+    return list;
+  }
+  function renderDecadeLegend(decades) {
+    $('decade-legend').hidden = !decades.length;
+    $('decade-list').replaceChildren(...decades.map(({age,remaining}) => {
+      const item = document.createElement('li');
+      const label = document.createElement('strong');
+      label.textContent = age;
+      item.append(label,` — ${remaining}`);
+      return item;
+    }));
   }
   function cellIndex(date, birth, monthly) {
     if (monthly) {
@@ -736,6 +778,7 @@ const iso = isoDate;
     const units = new Intl.PluralRules('ru').select(state.horizon);
     const yearWord = {one:'год',few:'года',many:'лет'}[units] || 'лет';
     $('range').textContent = `${new Date(birth).getUTCFullYear()}–${new Date(end).getUTCFullYear()} · ${numbers.format(state.horizon)} ${yearWord} обзора`;
+    renderDecadeLegend(nextDecades(birth,today,state.horizon));
     const indexed = new Map();
     const events = [...state.events].sort((a,b) => b.date.localeCompare(a.date));
     const periods = [...state.periods].sort((a,b) => a.start.localeCompare(b.start));
@@ -1203,7 +1246,8 @@ const iso = isoDate;
     if (positionedToday !== today) render();
     renderPrintCalendar($('print-sheet'),{
       cells, columns:columnsCount, monthly:state.view === 'months', today,
-      range:$('range').textContent, demo:state.demo, birth:state.birth
+      range:$('range').textContent, demo:state.demo, birth:state.birth,
+      decades:nextDecades(parse(state.birth),today,state.horizon)
     });
   });
   narrowChart.addEventListener('change', render);

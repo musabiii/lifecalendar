@@ -101,7 +101,7 @@ function printEntry(label, icon) {
   return item;
 }
 
-export function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo, birth}) {
+export function renderPrintCalendar(sheet, {cells, columns, monthly, today, range, demo, birth, decades}) {
   const svgMap = sheet.querySelector('.print-map');
   const yearCount = Math.ceil(cells.length/columns);
   const width = 780;
@@ -151,10 +151,14 @@ export function renderPrintCalendar(sheet, {cells, columns, monthly, today, rang
   );
   const periodList = sheet.querySelector('.print-period-list');
   periodList.parentElement.hidden = !periods.length;
-  periodList.replaceChildren(...periods.map(period => printEntry(
-    `${period.name} · ${dateLabel(period.start)}-${dateLabel(period.end)}`,
-    swatch({fills:[patterns.get(period.id)]})
-  )));
+  periodList.replaceChildren(...periods.map(period => {
+    const item = printEntry(`${period.name} · `,swatch({fills:[patterns.get(period.id)]}));
+    const dates = document.createElement('span');
+    dates.className = 'print-period-dates';
+    dates.textContent = `${dateLabel(period.start)}-${dateLabel(period.end)}`;
+    item.append(dates);
+    return item;
+  }));
   sheet.querySelector('.print-pattern-note').hidden = periods.length <= hatches.length*3;
   const eventList = sheet.querySelector('.print-event-list');
   eventList.parentElement.hidden = !printedEvents.size;
@@ -162,6 +166,9 @@ export function renderPrintCalendar(sheet, {cells, columns, monthly, today, rang
   eventList.replaceChildren(...events.map(event => printEntry(
     `${printDate.format(new Date(event.date+'T00:00:00Z'))} · ${event.name}`
   )));
+  const decadeList = sheet.querySelector('.print-decade-list');
+  decadeList.parentElement.hidden = !decades.length;
+  decadeList.replaceChildren(...decades.map(({age,remaining}) => printEntry(`${age} — ${remaining}`)));
   const note = sheet.querySelector('.print-age-note');
   note.textContent = monthly ? 'Возраст в строке показывает, сколько лет исполняется в этом календарном году.' : 'Каждая строка начинается в день рождения.';
 }

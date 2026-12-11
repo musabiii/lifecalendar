@@ -71,7 +71,7 @@ function monthStart(year, month) {
 function formatPeriodMonth(date) {
   return `${date.slice(5,7)}.${date.slice(0,4)}`;
 }
-function formatDuration(from, to, {compact = false} = {}) {
+function fullMonthsBetween(from, to) {
   const start = new Date(from);
   const end = new Date(to);
   const year = end.getUTCFullYear();
@@ -79,13 +79,37 @@ function formatDuration(from, to, {compact = false} = {}) {
   const daysInMonth = (monthStart(year,month+1)-monthStart(year,month))/day;
   const elapsedMonthDay = Math.min(start.getUTCDate(),daysInMonth);
   const difference = (year-start.getUTCFullYear())*12 + month-start.getUTCMonth();
-  const fullMonths = difference - Number(end.getUTCDate() < elapsedMonthDay);
+  return difference - Number(end.getUTCDate() < elapsedMonthDay);
+}
+function formatDuration(from, to, {compact = false} = {}) {
+  const fullMonths = fullMonthsBetween(from,to);
   const years = Math.floor(fullMonths/12);
   const months = fullMonths%12;
   const units = [];
   if (years) units.push(compact ? `${years} г.` : yearUnits.format(years));
   if (months) units.push(compact ? `${months} мес.` : monthUnits.format(months));
   return units.join(compact ? ' ' : ' и ') || (compact ? '< 1 мес.' : 'меньше месяца');
+}
+function nextDecades(birth,today,horizon) {
+  const first = (Math.floor(ageAt(birth,today)/10)+1)*10;
+  const list = [];
+  for (let age = first; age <= horizon; age += 10) {
+    const months = fullMonthsBetween(today,anniversary(birth,age));
+    const remaining = months >= 12 ? `через ${yearUnits.format(Math.floor(months/12))}`
+      : months > 0 ? `через ${monthUnits.format(months)}` : 'меньше чем через месяц';
+    list.push({age:yearUnits.format(age),remaining});
+  }
+  return list;
+}
+function renderDecadeLegend(decades) {
+  $('decade-legend').hidden = !decades.length;
+  $('decade-list').replaceChildren(...decades.map(({age,remaining}) => {
+    const item = document.createElement('li');
+    const label = document.createElement('strong');
+    label.textContent = age;
+    item.append(label,` — ${remaining}`);
+    return item;
+  }));
 }
 function cellIndex(date, birth, monthly) {
   if (monthly) {
@@ -133,6 +157,7 @@ function render() {
   const units = new Intl.PluralRules('ru').select(state.horizon);
   const yearWord = {one:'год',few:'года',many:'лет'}[units] || 'лет';
   $('range').textContent = `${new Date(birth).getUTCFullYear()}–${new Date(end).getUTCFullYear()} · ${numbers.format(state.horizon)} ${yearWord} обзора`;
+  renderDecadeLegend(nextDecades(birth,today,state.horizon));
   const indexed = new Map();
   const events = [...state.events].sort((a,b) => b.date.localeCompare(a.date));
   const periods = [...state.periods].sort((a,b) => a.start.localeCompare(b.start));
@@ -600,7 +625,8 @@ window.addEventListener('beforeprint', () => {
   if (positionedToday !== today) render();
   renderPrintCalendar($('print-sheet'),{
     cells, columns:columnsCount, monthly:state.view === 'months', today,
-    range:$('range').textContent, demo:state.demo, birth:state.birth
+    range:$('range').textContent, demo:state.demo, birth:state.birth,
+    decades:nextDecades(parse(state.birth),today,state.horizon)
   });
 });
 narrowChart.addEventListener('change', render);

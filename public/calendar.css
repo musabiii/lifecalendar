@@ -82,6 +82,10 @@ h1,h2 { font:normal 30px/1.1 var(--serif); letter-spacing:-.035em }
 }
 button.cell:hover,button.cell:focus-visible { z-index:2; outline:2px solid var(--ink); outline-offset:1px }
 .chart-footer { margin-top:16px; padding-top:13px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:13px }
+.decade-legend { margin-top:14px; padding-top:12px; border-top:1px solid var(--line) }
+.decade-legend h2 { font-size:21px }
+.decade-legend ul { display:grid; gap:3px; margin:7px 0 0; padding:0; list-style:none; color:var(--muted); font-size:13px }
+.decade-legend strong { color:var(--ink) }
 .side { display:grid; gap:16px }
 .today { padding:21px; background:#e9ede5 }
 .today .eyebrow { margin-bottom:9px }
@@ -182,13 +186,15 @@ input[type="color"] { width:68px; cursor:pointer; padding:4px; background:var(--
   .print-sheet { display:block }
   .print-sheet h1 { font:700 20pt/1 Georgia,serif; margin:0 0 2mm; letter-spacing:0 }
   .print-caption { font-size:10pt }
-  .print-map { display:block; height:auto; width:100%; max-height:213mm; break-inside:avoid }
+  .print-map { display:block; height:auto; width:100%; max-height:209mm; break-inside:avoid }
   .print-sheet ul { margin:0; padding:0; list-style:none }
   .print-key { display:flex; flex-wrap:wrap; gap:1.5mm 5mm; margin:2mm 0 2.5mm !important }
   .print-sheet li { overflow-wrap:anywhere; break-inside:avoid }
   .print-sheet li svg { vertical-align:middle; margin-right:1.5mm }
   .print-age-note,.print-pattern-note { font-size:8pt; margin-top:1.5mm }
   .print-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5mm; margin-top:3mm }
+  .print-details:has(.print-decades:not([hidden])) { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(0,0.8fr); gap:4mm }
   .print-details h2 { font:700 10pt/1.25 Arial,sans-serif; margin-bottom:1mm; break-after:avoid }
   .print-details li + li { margin-top:0.6mm }
+  .print-period-dates { white-space:nowrap }
 }

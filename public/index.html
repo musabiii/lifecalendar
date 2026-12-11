@@ -46,6 +46,10 @@
       <div class="ticks" aria-hidden="true"><span class="year"><span>Год</span><span>Лет</span></span><div class="columns" id="axis-ticks"></div></div>
       <div id="grid" role="group"></div>
       <div class="chart-footer"><span id="chart-help"></span><button class="button" id="new-event">Добавить событие</button></div>
+      <section class="decade-legend" id="decade-legend" aria-labelledby="decade-title" hidden>
+        <h2 id="decade-title">Следующие десятилетия</h2>
+        <ul id="decade-list"></ul>
+      </section>
     </section>
     <aside class="side" aria-label="Сегодня, периоды и события">
       <section class="panel today" aria-labelledby="today-title">
@@ -78,6 +82,7 @@
   <div class="print-details">
     <section><h2>Периоды</h2><ul class="print-period-list"></ul><p class="print-pattern-note" hidden>Если штриховка повторяется, сверяйте даты в списке.</p></section>
     <section><h2>События</h2><ul class="print-event-list"></ul></section>
+    <section class="print-decades" hidden><h2>Следующие десятилетия</h2><ul class="print-decade-list"></ul></section>
   </div>
 </section>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
