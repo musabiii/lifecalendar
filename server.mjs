@@ -5,7 +5,9 @@ const publicFiles = [
   ['/index.html', 'text/html; charset=utf-8'],
   ['/calendar.css', 'text/css; charset=utf-8'],
   ['/calendar.js', 'text/javascript; charset=utf-8'],
-  ['/calendar-data.js', 'text/javascript; charset=utf-8']
+  ['/calendar-data.js', 'text/javascript; charset=utf-8'],
+  ['/favicon.svg', 'image/svg+xml'],
+  ['/calendar-print.js', 'text/javascript; charset=utf-8']
 ];
 const assets = new Map(await Promise.all(publicFiles.map(async ([path, contentType]) => {
   const body = await readFile(new URL(`./public${path}`, import.meta.url));
@@ -16,7 +18,7 @@ assets.set('/health', { contentType: 'text/plain; charset=utf-8', body: Buffer.f
 
 const headers = {
   'Cache-Control': 'no-cache',
-  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   'Referrer-Policy': 'no-referrer',
   'X-Content-Type-Options': 'nosniff'
 };

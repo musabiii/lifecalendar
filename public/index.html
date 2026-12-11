@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
 <title>Календарь жизни</title>
+<link rel="icon" type="image/svg+xml" href="./favicon.svg">
 <link rel="stylesheet" href="./calendar.css">
 </head>
 <body>
@@ -31,7 +32,7 @@
             <button class="button" id="view-weeks" aria-pressed="false">Недели</button>
             <button class="button" id="view-months" aria-pressed="true">Месяцы</button>
           </div>
-          <button class="button" id="lookup">Найти дату</button><button class="button" id="jump">Найти сегодня</button>
+          <button class="button" id="lookup">Найти дату</button><button class="button" id="jump">Найти сегодня</button><button class="button" id="print-calendar">Печать</button>
         </div>
       </div>
       <p class="status" id="status" role="status"></p>
@@ -68,6 +69,17 @@
   </div>
   <footer class="page-footer" id="map-note"></footer>
 </main>
+<section class="print-sheet" id="print-sheet" aria-labelledby="print-title">
+  <h1 id="print-title">Пинарик</h1>
+  <p class="print-caption"></p>
+  <ul class="print-key" aria-label="Обозначения"></ul>
+  <svg class="print-map" role="img" aria-label="Чёрно-белая карта жизни"></svg>
+  <p class="print-age-note"></p>
+  <div class="print-details">
+    <section><h2>Периоды</h2><ul class="print-period-list"></ul><p class="print-pattern-note" hidden>Если штриховка повторяется, сверяйте даты в списке.</p></section>
+    <section><h2>События</h2><ul class="print-event-list"></ul></section>
+  </div>
+</section>
 <dialog id="settings-dialog" aria-labelledby="settings-title">
   <div class="dialog-head"><h2 id="settings-title">Настройки</h2><button class="button close" type="button" aria-label="Закрыть">×</button></div>
   <form id="settings-form">

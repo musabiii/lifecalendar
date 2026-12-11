@@ -1,5 +1,7 @@
 import { backupLimit, createBackup, isoDate as iso, localToday, newId, parseDate as parse, readBackup, readCalendar, storageKey } from './calendar-data.js';
 
+import { renderPrintCalendar } from './calendar-print.js';
+
 const $ = id => document.getElementById(id);
 const day = 86400000;
 const week = day * 7;
@@ -591,6 +593,15 @@ $('period-delete').addEventListener('click', () => {
 });
 window.addEventListener('focus', () => {
   if (!document.querySelector('dialog[open]') && positionedToday !== localToday()) render();
+});
+$('print-calendar').addEventListener('click', () => window.print());
+window.addEventListener('beforeprint', () => {
+  const today = localToday();
+  if (positionedToday !== today) render();
+  renderPrintCalendar($('print-sheet'),{
+    cells, columns:columnsCount, monthly:state.view === 'months', today,
+    range:$('range').textContent, demo:state.demo, birth:state.birth
+  });
 });
 narrowChart.addEventListener('change', render);
 render();

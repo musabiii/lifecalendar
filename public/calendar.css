@@ -111,6 +111,7 @@ button.cell:hover,button.cell:focus-visible { z-index:2; outline:2px solid var(-
 .empty button { margin-top:10px }
 .local { color:var(--muted); font-size:12px; padding:0 4px }
 .page-footer { margin:22px 0 26px; padding-top:12px; color:var(--muted); border-top:1px solid var(--line); font-size:12px }
+.print-sheet { display:none }
 .status { margin-top:9px; color:var(--orange) }
 .status:empty { display:none }
 dialog { background:var(--sheet); color:var(--ink); border:1px solid var(--line); border-radius:9px; width:min(440px,calc(100% - 24px)); max-height:calc(100% - 26px); padding:23px }
@@ -173,4 +174,21 @@ input[type="color"] { width:68px; cursor:pointer; padding:4px; background:var(--
   .chart.monthly .columns { font-size:9px }
   .legend { gap:6px 12px }
   .side { grid-template-columns:1fr }
+}
+@page { size:A4 portrait; margin:9mm }
+@media print {
+  body { background:#fff; color:#111; font:9pt/1.35 Arial,sans-serif }
+  body > .masthead, body > main, body > dialog, dialog::backdrop { display:none !important }
+  .print-sheet { display:block }
+  .print-sheet h1 { font:700 20pt/1 Georgia,serif; margin:0 0 2mm; letter-spacing:0 }
+  .print-caption { font-size:10pt }
+  .print-map { display:block; height:auto; width:100%; max-height:213mm; break-inside:avoid }
+  .print-sheet ul { margin:0; padding:0; list-style:none }
+  .print-key { display:flex; flex-wrap:wrap; gap:1.5mm 5mm; margin:2mm 0 2.5mm !important }
+  .print-sheet li { overflow-wrap:anywhere; break-inside:avoid }
+  .print-sheet li svg { vertical-align:middle; margin-right:1.5mm }
+  .print-age-note,.print-pattern-note { font-size:8pt; margin-top:1.5mm }
+  .print-details { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:5mm; margin-top:3mm }
+  .print-details h2 { font:700 10pt/1.25 Arial,sans-serif; margin-bottom:1mm; break-after:avoid }
+  .print-details li + li { margin-top:0.6mm }
 }
