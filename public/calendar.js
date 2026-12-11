@@ -65,17 +65,6 @@ function ageAt(birth, date) {
 function monthStart(year, month) {
   return new Date(0).setUTCFullYear(year,month,1);
 }
-function countMonths(from, to, roundUp = false) {
-  if (to <= from) return 0;
-  const first = new Date(from);
-  const last = new Date(to);
-  const year = last.getUTCFullYear();
-  const month = last.getUTCMonth();
-  const difference = (year-first.getUTCFullYear())*12 + month-first.getUTCMonth();
-  const maxDay = (monthStart(year,month+1)-monthStart(year,month))/day;
-  const aligned = monthStart(year,month) + (Math.min(first.getUTCDate(),maxDay)-1)*day;
-  return difference + (roundUp ? Number(aligned < to) : -Number(aligned > to));
-}
 function cellIndex(date, birth, monthly) {
   if (monthly) {
     const month = new Date(date);
@@ -116,15 +105,9 @@ function render() {
   $('chart').classList.toggle('monthly',monthly);
   $('view-weeks').setAttribute('aria-pressed',String(!monthly));
   $('view-months').setAttribute('aria-pressed',String(monthly));
-  $('map-view-name').textContent = monthly ? 'по месяцам' : 'по неделям';
-  $('mode-label').textContent = state.demo ? 'Демонстрационный календарь' : 'Мой календарь';
+  $('mode-label').hidden = !state.demo;
   $('quick-birth').max = iso(today);
   $('quick-birth').value = state.demo ? '' : state.birth;
-  $('age').textContent = numbers.format(age);
-  $('lived-label').textContent = monthly ? 'Месяцев прожито' : 'Недель прожито';
-  $('lived').textContent = numbers.format(monthly ? countMonths(birth,today) : Math.max(0,Math.floor((today-birth)/week)));
-  $('progress').textContent = numbers.format(monthly ? countMonths(today,end,true) : Math.max(0,Math.ceil((end-today)/week)));
-  $('progress-unit').textContent = monthly ? 'мес.' : 'нед.';
   const units = new Intl.PluralRules('ru').select(state.horizon);
   const yearWord = {one:'год',few:'года',many:'лет'}[units] || 'лет';
   $('range').textContent = `${new Date(birth).getUTCFullYear()}–${new Date(end).getUTCFullYear()} · ${numbers.format(state.horizon)} ${yearWord} обзора`;

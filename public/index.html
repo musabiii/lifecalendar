@@ -22,23 +22,10 @@
   </div>
 </header>
 <main class="shell">
-  <section class="hero" aria-labelledby="title">
-    <div>
-      <p class="eyebrow" id="mode-label">Демонстрационный календарь</p>
-      <h1 id="title">Жизнь <em id="map-view-name">по неделям</em></h1>
-      <p class="lede">Вся жизнь на одной карте. Отмечайте события, к которым хочется вернуться.</p>
-    </div>
-    <dl class="metrics">
-      <div class="metric"><dt class="metric-label">Полных лет</dt><dd class="value" id="age">—</dd></div>
-      <div class="metric"><dt class="metric-label" id="lived-label">Недель прожито</dt><dd class="value" id="lived">—</dd></div>
-      <div class="metric"><dt class="metric-label">До горизонта</dt><dd class="value"><span id="progress">—</span> <small id="progress-unit">нед.</small></dd></div>
-    </dl>
-  </section>
-  <p class="status" id="status" role="status"></p>
   <div class="workspace">
     <section class="panel chart" id="chart" aria-labelledby="chart-title">
       <div class="chart-head">
-        <div><h2 id="chart-title">Карта жизни</h2><p class="axis" id="range"></p></div>
+        <div><h1 id="chart-title">Карта жизни</h1><p class="axis"><span id="range"></span><span id="mode-label"> · Демо</span></p></div>
         <div class="chart-controls">
           <div class="scale" role="group" aria-label="Масштаб карты">
             <button class="button" id="view-weeks" aria-pressed="true">Недели</button>
@@ -47,6 +34,7 @@
           <button class="button" id="lookup">Найти дату</button><button class="button" id="jump">Найти сегодня</button>
         </div>
       </div>
+      <p class="status" id="status" role="status"></p>
       <ul class="legend" aria-label="Обозначения">
         <li><span class="swatch past"></span>Прожитое</li>
         <li><span class="swatch now"></span>Сейчас</li>

@@ -28,22 +28,11 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .button.accent { background:var(--orange); border-color:var(--orange); color:white }
 .button.accent:hover { background:#a63a1e }
 .button svg { width:17px; height:17px; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; flex:none }
-.hero { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:clamp(22px,6vw,94px); align-items:end; padding:46px 0 34px }
-.eyebrow,.axis,.metric-label,.year,.stamp,.kind { font:12px/1.4 var(--mono); letter-spacing:.06em }
+.eyebrow,.axis,.year,.stamp,.kind { font:12px/1.4 var(--mono); letter-spacing:.06em }
 .eyebrow { color:var(--orange); text-transform:uppercase; display:flex; align-items:center; gap:9px; margin:0 0 13px }
 .eyebrow::before { content:""; background:currentColor; width:15px; height:1px }
 h1,h2,h3,p { margin:0 }
-h1 { font:normal clamp(48px,6.1vw,96px)/.98 var(--serif); letter-spacing:-.065em }
-h1 em { font-weight:normal; color:var(--orange) }
-.lede { color:var(--muted); margin-top:17px; font-size:16px; max-width:46ch }
-.metrics { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:0 0 3px; column-gap:12px; padding:16px 0 0; border-top:1px solid var(--line) }
-.metric { padding-left:13px; border-left:1px solid var(--line); min-width:0 }
-.metric:first-child { padding-left:0; border-left:0 }
-.metric-label { color:var(--muted); margin:0; letter-spacing:0 }
-.value { font:normal clamp(26px,3.8vw,52px)/1.08 var(--serif); letter-spacing:-.06em; margin:4px 0 0; white-space:nowrap; font-variant-numeric:lining-nums tabular-nums }
-.metric:last-child .value { color:var(--orange) }
-.value small { font:12px var(--mono); letter-spacing:0 }
-.workspace { display:grid; grid-template-columns:minmax(0,1fr) 294px; gap:22px; align-items:start }
+.workspace { display:grid; grid-template-columns:minmax(0,1fr) 294px; gap:22px; align-items:start; padding-top:16px }
 .panel { border:1px solid var(--line); background:var(--sheet); border-radius:8px; min-width:0 }
 .chart { padding:21px 23px 20px }
 .chart-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px }
@@ -51,8 +40,9 @@ h1 em { font-weight:normal; color:var(--orange) }
 .scale { display:flex; border:1px solid var(--line); border-radius:5px; gap:2px; padding:2px }
 .scale .button { border:0; min-height:36px; padding:5px 10px }
 .scale .button[aria-pressed="true"] { background:var(--ink); color:#fff }
-h2 { font:normal 30px/1.1 var(--serif); letter-spacing:-.035em }
+h1,h2 { font:normal 30px/1.1 var(--serif); letter-spacing:-.035em }
 .axis { color:var(--muted); margin-top:5px; letter-spacing:0 }
+#mode-label { color:var(--orange) }
 .legend { display:flex; flex-wrap:wrap; list-style:none; gap:9px 17px; padding:0; margin:15px 0 19px; color:var(--muted); font-size:13px }
 .legend li { display:flex; align-items:center; gap:7px }
 .swatch { width:10px; height:10px; border-radius:2px; background:var(--future); flex:none }
@@ -141,9 +131,7 @@ input[type="color"] { width:68px; cursor:pointer; padding:4px; background:var(--
   .today,.milestones { padding:16px }
 }
 @media (max-width:760px) {
-  .hero { grid-template-columns:1fr; gap:22px; padding:32px 0 23px }
-  .workspace { grid-template-columns:1fr }
-  .value { font-size:clamp(32px,8vw,47px) }
+  .workspace { grid-template-columns:1fr; padding-top:12px }
   .side { grid-template-columns:1fr 1fr }
   .today { grid-column:1/-1 }
   .local { grid-column:1/-1 }
@@ -172,6 +160,4 @@ input[type="color"] { width:68px; cursor:pointer; padding:4px; background:var(--
   .chart.monthly .columns { font-size:9px }
   .legend { gap:6px 12px }
   .side { grid-template-columns:1fr }
-  .metric-label { min-height:2.8em }
-  .value small { display:block; margin-top:3px }
 }
