@@ -5,9 +5,10 @@ const day = 86400000;
 const week = day * 7;
 const fmt = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'long', timeZone:'UTC'});
 const eventFmt = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
-const monthFmt = new Intl.DateTimeFormat('ru-RU', {month:'short', year:'numeric', timeZone:'UTC'});
 const monthTitleFmt = new Intl.DateTimeFormat('ru-RU', {month:'long', year:'numeric', timeZone:'UTC'});
 const monthNames = new Intl.DateTimeFormat('ru-RU', {month:'long', timeZone:'UTC'});
+const yearUnits = new Intl.NumberFormat('ru-RU', {style:'unit', unit:'year', unitDisplay:'long'});
+const monthUnits = new Intl.NumberFormat('ru-RU', {style:'unit', unit:'month', unitDisplay:'long'});
 const numbers = new Intl.NumberFormat('ru-RU');
 const narrowChart = matchMedia('(max-width:760px)');
 const dates = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short', timeZone:'UTC'});
@@ -65,6 +66,25 @@ function ageAt(birth, date) {
 function monthStart(year, month) {
   return new Date(0).setUTCFullYear(year,month,1);
 }
+function formatPeriodMonth(date) {
+  return `${date.slice(5,7)}.${date.slice(0,4)}`;
+}
+function formatDuration(from, to, {compact = false} = {}) {
+  const start = new Date(from);
+  const end = new Date(to);
+  const year = end.getUTCFullYear();
+  const month = end.getUTCMonth();
+  const daysInMonth = (monthStart(year,month+1)-monthStart(year,month))/day;
+  const elapsedMonthDay = Math.min(start.getUTCDate(),daysInMonth);
+  const difference = (year-start.getUTCFullYear())*12 + month-start.getUTCMonth();
+  const fullMonths = difference - Number(end.getUTCDate() < elapsedMonthDay);
+  const years = Math.floor(fullMonths/12);
+  const months = fullMonths%12;
+  const units = [];
+  if (years) units.push(compact ? `${years} г.` : yearUnits.format(years));
+  if (months) units.push(compact ? `${months} мес.` : monthUnits.format(months));
+  return units.join(compact ? ' ' : ' и ') || (compact ? '< 1 мес.' : 'меньше месяца');
+}
 function cellIndex(date, birth, monthly) {
   if (monthly) {
     const month = new Date(date);
@@ -115,6 +135,7 @@ function render() {
   const events = [...state.events].sort((a,b) => b.date.localeCompare(a.date));
   const periods = [...state.periods].sort((a,b) => a.start.localeCompare(b.start));
   const ranges = periods.map(period => ({period, start:parse(period.start), end:parse(period.end)+day}));
+  const periodCells = new Map(periods.map(period => [period.id, []]));
   for (const event of events) {
     const time = parse(event.date);
     if (!(time >= birth && time < end)) continue;
@@ -164,6 +185,7 @@ function render() {
       if (cellPeriods.length) {
         cell.classList.add('period');
         cell.style.setProperty('--period-fill', periodFill(cellPeriods));
+        for (const period of cellPeriods) periodCells.get(period.id).push(cell);
       }
       cell.dataset.index = String(index);
       const label = monthly ? monthTitleFmt.format(from) : `Неделя ${column+1}`;
@@ -193,7 +215,7 @@ function render() {
   const unit = monthly ? 'месяц' : 'неделю';
   $('chart-help').textContent = interactive
     ? `Нажмите на клетку, чтобы открыть ${unit}.`
-    : `Откройте ${unit} через «Найти дату».`;
+    : `Нажмите на клетку или откройте ${unit} через «Найти дату».`;
   $('lookup-submit').textContent = `Открыть ${unit}`;
   $('map-note').textContent = monthly
     ? 'Возраст в строке — сколько лет исполняется в этом календарном году.'
@@ -209,14 +231,65 @@ function render() {
     $('today-title').textContent = fmt.format(today);
     $('today-details').textContent = 'Горизонт можно изменить в настройках.';
   }
-  $('history').replaceChildren(...events.map(event => historyEntry(event, birth, end)));
+  const bindPreview = createCellPreview($('grid'));
+  $('history').replaceChildren(...events.map(event => {
+    const time = parse(event.date);
+    const outside = time < birth || time >= end;
+    const label = eventFmt.format(time) + (outside ? ' · вне карты' : '');
+    const entry = timelineEntry(event.name,label,() => openEvent(event.date, event));
+    if (!outside) {
+      const {cell} = cells[cellIndex(time,birth,monthly)];
+      bindPreview(entry.firstElementChild, [cell], 'var(--event-mark)');
+    }
+    return entry;
+  }));
   $('empty').hidden = events.length > 0;
   $('periods-list').replaceChildren(...ranges.map(({period,start, end:finish}) => {
-    const label = monthFmt.formatRange(start,finish-day);
-    return timelineEntry(period.name, label + (finish <= birth || start >= end ? ' · вне карты' : ''), () => openPeriod(period), period.color);
+    const label = `${formatPeriodMonth(period.start)}-${formatPeriodMonth(period.end)}`;
+    const duration = formatDuration(start,finish,{compact:true});
+    const entry = timelineEntry(period.name, label + (finish <= birth || start >= end ? ' · вне карты' : ''), () => openPeriod(period), period.color, duration);
+    bindPreview(entry.firstElementChild, periodCells.get(period.id), period.color);
+    return entry;
   }));
   $('periods-empty').hidden = periods.length > 0;
   $('period-legend').hidden = !ranges.some(range => range.start < end && range.end > birth);
+}
+function createCellPreview(grid) {
+  grid.style.removeProperty('--preview-glow');
+  let hovered = null;
+  let focused = null;
+  let highlighted = null;
+  function preview() {
+    const current = hovered ?? focused;
+    if (current === highlighted) return;
+    highlighted?.cells.forEach(cell => cell.classList.remove('preview'));
+    if (current) grid.style.setProperty('--preview-glow', current.color);
+    else grid.style.removeProperty('--preview-glow');
+    current?.cells.forEach(cell => cell.classList.add('preview'));
+    highlighted = current;
+  }
+  return (button, cells, color) => {
+    if (!cells.length) return;
+    const item = {cells, color};
+    button.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'touch') return;
+      hovered = item;
+      preview();
+    });
+    button.addEventListener('pointerleave', () => {
+      if (hovered === item) hovered = null;
+      preview();
+    });
+    button.addEventListener('focus', () => {
+      if (!button.matches(':focus-visible')) return;
+      focused = item;
+      preview();
+    });
+    button.addEventListener('blur', () => {
+      if (focused === item) focused = null;
+      preview();
+    });
+  };
 }
 function periodFill(periods) {
   const colors = [...new Set(periods.map(period => period.color))];
@@ -224,12 +297,7 @@ function periodFill(periods) {
   const stops = colors.map((color,index) => `${color} ${index/colors.length*100}% ${(index+1)/colors.length*100}%`);
   return `linear-gradient(90deg, ${stops.join(', ')})`;
 }
-function historyEntry(event, birth, end) {
-  const time = parse(event.date);
-  const date = eventFmt.format(time) + (time < birth || time >= end ? ' · вне карты' : '');
-  return timelineEntry(event.name,date,() => openEvent(event.date, event));
-}
-function timelineEntry(name, detail, action, color) {
+function timelineEntry(name, detail, action, color, duration) {
   const li = document.createElement('li');
   const button = document.createElement('button');
   button.className = 'event';
@@ -248,7 +316,17 @@ function timelineEntry(name, detail, action, color) {
   arrow.className = 'chevron';
   arrow.textContent = '›';
   arrow.setAttribute('aria-hidden','true');
-  copy.append(title,date);
+  copy.append(title);
+  if (duration) {
+    const details = document.createElement('span');
+    details.className = 'period-details';
+    const length = document.createElement('span');
+    length.className = 'period-duration';
+    length.textContent = duration;
+    details.append(date,length);
+    copy.append(details);
+    button.title = `${name} · ${detail} · ${duration}`;
+  } else copy.append(date);
   button.append(icon,copy,arrow);
   button.addEventListener('click', action);
   li.append(button);
@@ -282,9 +360,14 @@ $('jump').addEventListener('click', () => {
 function openCell(cell, date) {
   if (!narrowChart.matches) moveFocus(cell);
   const selected = itemFor(cell);
-  selectedDate = date ?? (cell === currentCell ? localToday() : selected.from);
+  const today = localToday();
+  selectedDate = date ?? (cell === currentCell ? today : selected.from);
   $('cell-title').textContent = selected.label;
   $('cell-dates').textContent = eventFmt.formatRange(selected.from, selected.to-day);
+  const countdown = $('cell-countdown');
+  countdown.hidden = selected.from <= today;
+  const unit = state.view === 'months' ? 'месяца' : 'недели';
+  countdown.textContent = countdown.hidden ? '' : `До начала ${unit} — ${formatDuration(today,selected.from)}.`;
   $('cell-periods').hidden = selected.periods.length === 0;
   $('cell-periods').replaceChildren(...selected.periods.map(period => {
     const li = document.createElement('li');
@@ -307,7 +390,7 @@ function openCell(cell, date) {
   $('cell-dialog').showModal();
 }
 $('grid').addEventListener('click', event => {
-  const cell = event.target.closest('button.cell');
+  const cell = event.target.closest('.cell[data-index]');
   if (cell) openCell(cell);
 });
 for (const view of ['weeks','months']) {

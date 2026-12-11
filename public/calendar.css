@@ -1,6 +1,6 @@
 :root {
   --paper:#f7f5ee; --sheet:#fcfaf5; --ink:#24353d; --muted:#526268;
-  --line:#d9d8cd; --past:#415c65; --future:#e1e4dc; --orange:#b94423;
+  --line:#d9d8cd; --past:#415c65; --future:#e1e4dc; --orange:#b94423; --event-mark:#f04c23;
   --mono:"Cascadia Mono",Consolas,monospace; --serif:Georgia,serif;
 }
 * { box-sizing:border-box }
@@ -47,7 +47,7 @@ h1,h2 { font:normal 30px/1.1 var(--serif); letter-spacing:-.035em }
 .legend li { display:flex; align-items:center; gap:7px }
 .swatch { width:10px; height:10px; border-radius:2px; background:var(--future); flex:none }
 .swatch.past { background:var(--past) }
-.swatch.mark { background:var(--orange) }
+.swatch.mark { background:var(--event-mark) }
 .swatch.now { border:2px solid var(--orange); background:var(--sheet) }
 .swatch.period { background:#6879aa }
 .ticks,.year-row { display:grid; grid-template-columns:70px minmax(0,1fr); gap:6px; align-items:center }
@@ -66,14 +66,20 @@ h1,h2 { font:normal 30px/1.1 var(--serif); letter-spacing:-.035em }
 .year span:last-child { text-align:right }
 .year-row.decade .year { color:var(--ink); font-weight:700 }
 .cell { display:block; border:0; padding:0; min-width:0; width:100%; height:5px; background:var(--future); border-radius:1.5px; position:relative }
+.cell[data-index] { cursor:pointer }
 .chart.monthly .cell { height:var(--month-cell-height); border-radius:2px }
 .cell.outside { background:transparent }
 .cell.past { background:var(--past) }
-.cell.mark { background:var(--orange) }
+.cell.mark { background:var(--event-mark) }
 .cell.now { background:var(--sheet); z-index:1; outline:2px solid var(--orange); outline-offset:0 }
-.cell.now.mark { background:var(--orange); box-shadow:inset 0 0 0 1px var(--sheet) }
+.cell.now.mark { box-shadow:inset 0 0 0 1px var(--sheet) }
 .cell.period,.cell.period.now.mark { background:var(--period-fill) }
-.cell.period.mark::after { content:""; position:absolute; width:5px; height:5px; border-radius:50%; background:var(--orange); border:1px solid var(--sheet); inset:50% auto auto 50%; transform:translate(-50%,-50%) }
+.cell.period.mark::after { content:""; position:absolute; box-sizing:border-box; width:9px; height:9px; border-radius:50%; background:var(--event-mark); border:1px solid var(--sheet); inset:50% auto auto 50%; transform:translate(-50%,-50%) }
+.cell.preview {
+  z-index:1;
+  box-shadow:0 0 7px 2px color-mix(in srgb,var(--preview-glow) 72%,transparent);
+  filter:brightness(1.14) saturate(1.18);
+}
 button.cell:hover,button.cell:focus-visible { z-index:2; outline:2px solid var(--ink); outline-offset:1px }
 .chart-footer { margin-top:16px; padding-top:13px; border-top:1px solid var(--line); display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; color:var(--muted); font-size:13px }
 .side { display:grid; gap:16px }
@@ -89,12 +95,17 @@ button.cell:hover,button.cell:focus-visible { z-index:2; outline:2px solid var(-
 .history li + li { border-top:1px solid var(--line) }
 .event { background:none; border:0; width:100%; min-height:62px; display:grid; grid-template-columns:10px minmax(0,1fr) 15px; text-align:left; gap:9px; align-items:center; padding:9px 3px }
 .event:hover { background:#f0ede4 }
-.event .swatch { width:7px; height:7px; transform:rotate(45deg); background:var(--orange) }
+.event .swatch { width:9px; height:9px; transform:rotate(45deg); background:var(--event-mark) }
 .event .period-chip,.period-chip { width:10px; height:10px; border-radius:2px; background:var(--period-color); outline:1px solid #24353d35; outline-offset:-1px; flex:none }
 .periods .history { max-height:260px }
 .periods .event { min-height:53px }
+.periods .event strong { overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
 .event strong { display:block; font-size:15px; line-height:1.28; overflow-wrap:anywhere }
 .stamp,.kind { font-size:11px; color:var(--muted); letter-spacing:0 }
+.period-details { display:flex; align-items:baseline; gap:5px; white-space:nowrap }
+.period-details .stamp { min-width:0; overflow:hidden; text-overflow:ellipsis }
+.period-duration { flex:none; font-size:11px; font-weight:600 }
+.period-duration::before { content:"·"; margin-right:5px; font-weight:400 }
 .chevron { color:var(--muted); font-size:19px }
 .empty { color:var(--muted); padding:13px 0 5px }
 .empty button { margin-top:10px }
@@ -120,6 +131,7 @@ textarea { min-height:75px; resize:vertical }
 .selected-events { margin:11px 0; padding:0; list-style:none }
 .selected-events li { margin:5px 0 }
 .selected-events button { width:100%; justify-content:flex-start; overflow-wrap:anywhere }
+.countdown { margin-top:12px; padding:10px 12px; border-radius:5px; background:#e9ede5; font-weight:600 }
 .week-periods { list-style:none; padding:0; margin:9px 0; color:var(--muted); font-size:14px }
 .week-periods li { display:flex; align-items:center; gap:8px; overflow-wrap:anywhere; margin:4px 0 }
 .month-pair { display:grid; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:8px; border:0; margin:0; min-width:0; padding:0 }
@@ -154,6 +166,7 @@ input[type="color"] { width:68px; cursor:pointer; padding:4px; background:var(--
   .year { grid-template-columns:minmax(0,1fr) 17px; font-size:9px; line-height:10px }
   .birth-form label { font-size:13px }
   .cell { height:4px }
+  .cell.period.mark::after { width:7px; height:7px }
   .chart:not(.monthly) .columns span:nth-child(even) { visibility:hidden }
   .chart.monthly { --month-cell-height:7px; --quarter-space:4px }
   .chart.monthly .columns,.chart.monthly .calendar-row { gap:2px }
