@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "kind": "html",
+  "title": "Пинарик — календарь жизни",
+  "entry": ".open-design/artifact/lifecalendar.html",
+  "renderer": "html",
+  "status": "complete",
+  "exports": [
+    "html",
+    "standalone",
+    "site",
+    "png",
+    "jpeg",
+    "pdf"
+  ],
+  "createdAt": "2026-12-11T16:53:41.366Z",
+  "updatedAt": "2026-12-11T16:53:41.366Z",
+  "sourceSkillId": "od:other:web-prototype-taste-editorial",
+  "metadata": {
+    "brief": {
+      "text": "Рабочий календарь по неделям и месяцам с событиями и цветными периодами. Дата рождения доступна вверху, рядом с каждой строкой выводятся год и возраст. В месячном виде кварталы разделены увеличенными промежутками."
+    },
+    "critique": {
+      "verdict": "polish",
+      "findings": [
+        {
+          "area": "layout-rhythm",
+          "fix": "Дать всем подписям одинаковую высоту",
+          "where": "Мобильная шапка",
+          "problem": "Строки показателей на разной высоте из-за переноса подписи"
+        }
+      ],
+      "at": "2026-12-11T16:03:42.230Z",
+      "checkRunId": "2026-12-11T16-03-02"
+    }
+  }
+}

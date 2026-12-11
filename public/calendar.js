@@ -1,0 +1,530 @@
+import { backupLimit, createBackup, isoDate as iso, localToday, newId, parseDate as parse, readBackup, readCalendar, storageKey } from './calendar-data.js';
+
+const $ = id => document.getElementById(id);
+const day = 86400000;
+const week = day * 7;
+const fmt = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'long', timeZone:'UTC'});
+const eventFmt = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'long', year:'numeric', timeZone:'UTC'});
+const monthFmt = new Intl.DateTimeFormat('ru-RU', {month:'short', year:'numeric', timeZone:'UTC'});
+const monthTitleFmt = new Intl.DateTimeFormat('ru-RU', {month:'long', year:'numeric', timeZone:'UTC'});
+const monthNames = new Intl.DateTimeFormat('ru-RU', {month:'long', timeZone:'UTC'});
+const numbers = new Intl.NumberFormat('ru-RU');
+const narrowChart = matchMedia('(max-width:760px)');
+const dates = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short', timeZone:'UTC'});
+const sample = {
+  demo:true, birth:'1994-06-18', horizon:90,
+  periods:[
+    {id:'sample-period1', name:'Учёба в вузе', start:'2012-09-01', end:'2016-06-30', color:'#6879aa'},
+    {id:'sample-period2', name:'Жизнь в новом городе', start:'2018-06-01', end:'2022-07-31', color:'#508575'}
+  ],
+  events:[
+    {id:'sample1', date:'1994-06-18', name:'День рождения', note:''},
+    {id:'sample2', date:'2001-09-01', name:'Первый школьный день', note:''},
+    {id:'sample3', date:'2012-09-01', name:'Начало учёбы в вузе', note:''},
+    {id:'sample4', date:'2018-06-16', name:'Переезд в новый город', note:''},
+    {id:'sample5', date:'2024-08-03', name:'Первый поход в горы', note:''}
+  ]
+};
+let state = structuredClone(sample);
+let editing = null;
+let editingPeriod = null;
+let selectedDate;
+let currentCell = null;
+let cells = [];
+let columnsCount = 53;
+let firstIndex = 0;
+let lastIndex = 0;
+let gridFocus = null;
+let positionedToday;
+function anniversary(birth, offset) {
+  const date = new Date(birth);
+  const originalMonth = date.getUTCMonth();
+  date.setUTCFullYear(date.getUTCFullYear() + offset);
+  if (date.getUTCMonth() !== originalMonth) date.setUTCDate(0);
+  return date.getTime();
+}
+function announce(message) { $('status').textContent = message; }
+try {
+  state = readCalendar(localStorage.getItem(storageKey), sample);
+} catch { announce('Браузер не смог прочитать сохранённый календарь. Открыт пример.'); }
+function save(next) {
+  state = next;
+  let persisted = false;
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(state));
+    persisted = true;
+    announce('');
+  } catch { announce('Браузер не сохранил изменения. Они доступны до закрытия страницы.'); }
+  render();
+  return persisted;
+}
+function ageAt(birth, date) {
+  const year = new Date(date).getUTCFullYear() - new Date(birth).getUTCFullYear();
+  return date < anniversary(birth, year) ? year - 1 : year;
+}
+function monthStart(year, month) {
+  return new Date(0).setUTCFullYear(year,month,1);
+}
+function countMonths(from, to, roundUp = false) {
+  if (to <= from) return 0;
+  const first = new Date(from);
+  const last = new Date(to);
+  const year = last.getUTCFullYear();
+  const month = last.getUTCMonth();
+  const difference = (year-first.getUTCFullYear())*12 + month-first.getUTCMonth();
+  const maxDay = (monthStart(year,month+1)-monthStart(year,month))/day;
+  const aligned = monthStart(year,month) + (Math.min(first.getUTCDate(),maxDay)-1)*day;
+  return difference + (roundUp ? Number(aligned < to) : -Number(aligned > to));
+}
+function cellIndex(date, birth, monthly) {
+  if (monthly) {
+    const month = new Date(date);
+    return (month.getUTCFullYear()-new Date(birth).getUTCFullYear())*12 + month.getUTCMonth();
+  }
+  const age = ageAt(birth,date);
+  return age*53 + Math.floor((date-anniversary(birth,age))/week);
+}
+function monthColumn(index) {
+  return index+1+Math.floor(index/3);
+}
+function renderAxes(monthly) {
+  const ticks = monthly
+    ? 'янв фев мар апр май июн июл авг сен окт ноя дек'.split(' ').map((name,index) => [monthColumn(index),name])
+    : [1,7,13,19,26,32,39,46,52].map(column => [column,String(column).padStart(2,'0')]);
+  $('axis-ticks').replaceChildren(...ticks.map(([column,name]) => {
+    const tick = document.createElement('span');
+    tick.style.gridColumn = column;
+    tick.textContent = name;
+    return tick;
+  }));
+}
+function render() {
+  const birth = parse(state.birth);
+  const today = localToday();
+  positionedToday = today;
+  const end = anniversary(birth, state.horizon);
+  const age = Math.max(0, ageAt(birth, today));
+  const interactive = !narrowChart.matches;
+  const monthly = state.view === 'months';
+  const birthYear = new Date(birth).getUTCFullYear();
+  const endYear = new Date(end-day).getUTCFullYear();
+  const yearCount = monthly ? endYear-birthYear+1 : state.horizon;
+  columnsCount = monthly ? 12 : 53;
+  firstIndex = cellIndex(birth,birth,monthly);
+  lastIndex = cellIndex(end-day,birth,monthly);
+  renderAxes(monthly);
+  $('chart').classList.toggle('monthly',monthly);
+  $('view-weeks').setAttribute('aria-pressed',String(!monthly));
+  $('view-months').setAttribute('aria-pressed',String(monthly));
+  $('map-view-name').textContent = monthly ? 'по месяцам' : 'по неделям';
+  $('mode-label').textContent = state.demo ? 'Демонстрационный календарь' : 'Мой календарь';
+  $('quick-birth').max = iso(today);
+  $('quick-birth').value = state.demo ? '' : state.birth;
+  $('age').textContent = numbers.format(age);
+  $('lived-label').textContent = monthly ? 'Месяцев прожито' : 'Недель прожито';
+  $('lived').textContent = numbers.format(monthly ? countMonths(birth,today) : Math.max(0,Math.floor((today-birth)/week)));
+  $('progress').textContent = numbers.format(monthly ? countMonths(today,end,true) : Math.max(0,Math.ceil((end-today)/week)));
+  $('progress-unit').textContent = monthly ? 'мес.' : 'нед.';
+  const units = new Intl.PluralRules('ru').select(state.horizon);
+  const yearWord = {one:'год',few:'года',many:'лет'}[units] || 'лет';
+  $('range').textContent = `${new Date(birth).getUTCFullYear()}–${new Date(end).getUTCFullYear()} · ${numbers.format(state.horizon)} ${yearWord} обзора`;
+  const indexed = new Map();
+  const events = [...state.events].sort((a,b) => b.date.localeCompare(a.date));
+  const periods = [...state.periods].sort((a,b) => a.start.localeCompare(b.start));
+  const ranges = periods.map(period => ({period, start:parse(period.start), end:parse(period.end)+day}));
+  for (const event of events) {
+    const time = parse(event.date);
+    if (!(time >= birth && time < end)) continue;
+    const index = cellIndex(time,birth,monthly);
+    if (!indexed.has(index)) indexed.set(index, []);
+    indexed.get(index).push(event);
+  }
+  currentCell = null;
+  cells = [];
+  const grid = document.createDocumentFragment();
+  for (let year = 0; year < yearCount; year++) {
+    const calendarYear = birthYear+year;
+    const start = monthly ? monthStart(calendarYear,0) : anniversary(birth,year);
+    const limit = monthly ? monthStart(calendarYear+1,0) : anniversary(birth,year+1);
+    const row = document.createElement('div');
+    row.className = 'year-row' + (year % 10 === 0 ? ' decade' : '');
+    const label = document.createElement('span');
+    label.className = 'year';
+    label.setAttribute('aria-hidden','true');
+    const rowYear = document.createElement('span');
+    rowYear.textContent = calendarYear;
+    const rowAge = document.createElement('span');
+    rowAge.textContent = year;
+    label.append(rowYear,rowAge);
+    const columns = document.createElement('div');
+    columns.className = 'calendar-row';
+    const yearPeriods = ranges.filter(range => range.start < limit && range.end > start);
+    for (let column = 0; column < columnsCount; column++) {
+      const index = year*columnsCount+column;
+      if (index < firstIndex || index > lastIndex) {
+        const blank = document.createElement('span');
+        blank.className = 'cell outside';
+        blank.style.gridColumn = monthColumn(column);
+        blank.setAttribute('aria-hidden','true');
+        columns.append(blank);
+        continue;
+      }
+      const month = monthly ? monthStart(calendarYear,column) : null;
+      const from = monthly ? Math.max(month,birth) : start+column*week;
+      const to = monthly ? Math.min(monthStart(calendarYear,column+1),end) : Math.min(from+week,limit);
+      const cellEvents = indexed.get(index) || [];
+      const cellPeriods = yearPeriods.filter(range => range.start < to && range.end > from).map(range => range.period);
+      const isToday = today >= from && today < to;
+      const cell = document.createElement(interactive ? 'button' : 'span');
+      cell.className = 'cell' + (to <= today ? ' past' : '') + (cellEvents.length ? ' mark' : '') + (isToday ? ' now' : '');
+      if (monthly) cell.style.gridColumn = monthColumn(column);
+      if (cellPeriods.length) {
+        cell.classList.add('period');
+        cell.style.setProperty('--period-fill', periodFill(cellPeriods));
+      }
+      cell.dataset.index = String(index);
+      const label = monthly ? monthTitleFmt.format(from) : `Неделя ${column+1}`;
+      if (interactive) {
+        cell.type = 'button';
+        cell.tabIndex = -1;
+        const names = [...cellPeriods,...cellEvents].map(item => item.name);
+        const interval = monthly ? label : eventFmt.formatRange(from,to-day);
+        cell.title = interval + (names.length ? ' · ' + names.join(', ') : '');
+        cell.setAttribute('aria-label', cell.title);
+      }
+      if (isToday) {
+        cell.setAttribute('aria-current','date');
+        currentCell = cell;
+      }
+      cells[index] = {cell, from, to, events:cellEvents, periods:cellPeriods, label};
+      columns.append(cell);
+    }
+    row.append(label, columns);
+    grid.append(row);
+  }
+  gridFocus = currentCell || cells[firstIndex].cell;
+  if (interactive) gridFocus.tabIndex = 0;
+  $('grid').setAttribute('aria-hidden', String(!interactive));
+  $('grid').setAttribute('aria-label', monthly ? 'Месяцы жизни. Для перехода используйте стрелки.' : 'Недели жизни. Для перехода используйте стрелки.');
+  $('grid').replaceChildren(grid);
+  const unit = monthly ? 'месяц' : 'неделю';
+  $('chart-help').textContent = interactive
+    ? `Нажмите на клетку, чтобы открыть ${unit}.`
+    : `Откройте ${unit} через «Найти дату».`;
+  $('lookup-submit').textContent = `Открыть ${unit}`;
+  $('map-note').textContent = monthly
+    ? 'Возраст в строке — сколько лет исполняется в этом календарном году.'
+    : 'У каждой строки указан год и возраст на день рождения. Последняя клетка включает оставшиеся 1–2 дня года жизни.';
+  $('jump').hidden = !currentCell;
+  $('today-label').textContent = currentCell ? (monthly ? 'Текущий месяц' : 'Текущая неделя') : 'Сегодня вне карты';
+  $('today-action').hidden = !currentCell;
+  if (currentCell) {
+    const item = itemFor(currentCell);
+    $('today-title').textContent = monthly ? item.label : dates.formatRange(item.from,item.to-day);
+    $('today-details').textContent = monthly ? `Сегодня ${fmt.format(today)}` : `${item.label} · полных лет: ${age}`;
+  } else {
+    $('today-title').textContent = fmt.format(today);
+    $('today-details').textContent = 'Горизонт можно изменить в настройках.';
+  }
+  $('history').replaceChildren(...events.map(event => historyEntry(event, birth, end)));
+  $('empty').hidden = events.length > 0;
+  $('periods-list').replaceChildren(...ranges.map(({period,start, end:finish}) => {
+    const label = monthFmt.formatRange(start,finish-day);
+    return timelineEntry(period.name, label + (finish <= birth || start >= end ? ' · вне карты' : ''), () => openPeriod(period), period.color);
+  }));
+  $('periods-empty').hidden = periods.length > 0;
+  $('period-legend').hidden = !ranges.some(range => range.start < end && range.end > birth);
+}
+function periodFill(periods) {
+  const colors = [...new Set(periods.map(period => period.color))];
+  if (colors.length === 1) return colors[0];
+  const stops = colors.map((color,index) => `${color} ${index/colors.length*100}% ${(index+1)/colors.length*100}%`);
+  return `linear-gradient(90deg, ${stops.join(', ')})`;
+}
+function historyEntry(event, birth, end) {
+  const time = parse(event.date);
+  const date = eventFmt.format(time) + (time < birth || time >= end ? ' · вне карты' : '');
+  return timelineEntry(event.name,date,() => openEvent(event.date, event));
+}
+function timelineEntry(name, detail, action, color) {
+  const li = document.createElement('li');
+  const button = document.createElement('button');
+  button.className = 'event';
+  button.type = 'button';
+  const icon = document.createElement('span');
+  icon.className = color ? 'period-chip' : 'swatch';
+  if (color) icon.style.setProperty('--period-color', color);
+  icon.setAttribute('aria-hidden','true');
+  const copy = document.createElement('span');
+  const title = document.createElement('strong');
+  title.textContent = name;
+  const date = document.createElement('span');
+  date.className = 'stamp';
+  date.textContent = detail;
+  const arrow = document.createElement('span');
+  arrow.className = 'chevron';
+  arrow.textContent = '›';
+  arrow.setAttribute('aria-hidden','true');
+  copy.append(title,date);
+  button.append(icon,copy,arrow);
+  button.addEventListener('click', action);
+  li.append(button);
+  return li;
+}
+function itemFor(cell) {
+  return cells[Number(cell.dataset.index)];
+}
+function moveFocus(cell) {
+  gridFocus.tabIndex = -1;
+  gridFocus = cell;
+  cell.tabIndex = 0;
+  cell.focus({preventScroll:true});
+}
+$('grid').addEventListener('keydown', event => {
+  const cell = event.target.closest('button.cell');
+  const deltas = {ArrowUp:-columnsCount, ArrowDown:columnsCount, ArrowLeft:-1, ArrowRight:1};
+  if (!cell || !(event.key in deltas)) return;
+  event.preventDefault();
+  const index = Math.max(firstIndex,Math.min(lastIndex,Number(cell.dataset.index)+deltas[event.key]));
+  const next = cells[index].cell;
+  moveFocus(next);
+  next.scrollIntoView({block:'nearest'});
+});
+$('jump').addEventListener('click', () => {
+  if (!currentCell) return;
+  currentCell.scrollIntoView({block:'center'});
+  if (narrowChart.matches) openCell(currentCell,localToday());
+  else moveFocus(currentCell);
+});
+function openCell(cell, date) {
+  if (!narrowChart.matches) moveFocus(cell);
+  const selected = itemFor(cell);
+  selectedDate = date ?? (cell === currentCell ? localToday() : selected.from);
+  $('cell-title').textContent = selected.label;
+  $('cell-dates').textContent = eventFmt.formatRange(selected.from, selected.to-day);
+  $('cell-periods').hidden = selected.periods.length === 0;
+  $('cell-periods').replaceChildren(...selected.periods.map(period => {
+    const li = document.createElement('li');
+    const dot = document.createElement('span');
+    dot.className = 'period-chip';
+    dot.style.setProperty('--period-color', period.color);
+    dot.setAttribute('aria-hidden','true');
+    li.append(dot,period.name);
+    return li;
+  }));
+  $('cell-events').replaceChildren(...selected.events.map(record => {
+    const li = document.createElement('li');
+    const button = document.createElement('button');
+    button.className = 'button';
+    button.textContent = record.name;
+    button.addEventListener('click', () => { $('cell-dialog').close(); openEvent(record.date,record); });
+    li.append(button);
+    return li;
+  }));
+  $('cell-dialog').showModal();
+}
+$('grid').addEventListener('click', event => {
+  const cell = event.target.closest('button.cell');
+  if (cell) openCell(cell);
+});
+for (const view of ['weeks','months']) {
+  $(`view-${view}`).addEventListener('click', () => {
+    if ((state.view || 'weeks') !== view) save({...state, view});
+  });
+}
+$('lookup').addEventListener('click', () => {
+  const input = $('lookup-date');
+  input.min = state.birth;
+  input.max = iso(anniversary(parse(state.birth),state.horizon)-day);
+  input.value = currentCell ? iso(localToday()) : input.min;
+  $('lookup-dialog').showModal();
+  input.focus();
+});
+$('lookup-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const birth = parse(state.birth);
+  const date = parse($('lookup-date').value);
+  const cell = cells[cellIndex(date,birth,state.view === 'months')].cell;
+  $('lookup-dialog').close();
+  cell.scrollIntoView({block:'center'});
+  openCell(cell,date);
+});
+for (const button of document.querySelectorAll('dialog .close')) {
+  button.addEventListener('click', () => button.closest('dialog').close());
+}
+$('settings').addEventListener('click', () => {
+  $('settings-hint').textContent = state.demo
+    ? 'Введите свою дату рождения, чтобы начать личный календарь. Демонстрационные записи будут убраны.'
+    : 'Горизонт определяет длину карты. Записи за её пределами останутся в списках.';
+  $('birthday').value = state.demo ? '' : state.birth;
+  $('birthday').max = iso(localToday());
+  $('horizon').value = state.horizon;
+  $('settings-error').textContent = '';
+  $('backup-error').textContent = '';
+  $('settings-dialog').showModal();
+  $('birthday').focus();
+});
+$('settings-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const birth = $('birthday').value;
+  const horizon = $('horizon').valueAsNumber;
+  if (!Number.isFinite(parse(birth)) || parse(birth) > localToday()) {
+    $('settings-error').textContent = 'Введите дату рождения не позднее сегодняшней.';
+    return;
+  }
+  applyProfile(birth,horizon);
+  $('settings-dialog').close();
+});
+function applyProfile(birth,horizon) {
+  const events = state.demo ? state.events.filter(item => !item.id.startsWith('sample')) : state.events;
+  const periods = state.demo ? state.periods.filter(item => !item.id.startsWith('sample-')) : state.periods;
+  return save({...state, birth, horizon, demo:false, events, periods});
+}
+$('quick-birth').addEventListener('input', () => { $('quick-birth-error').textContent = ''; });
+$('quick-birth-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const birth = $('quick-birth').value;
+  if (!Number.isFinite(parse(birth)) || parse(birth) > localToday()) {
+    $('quick-birth-error').textContent = 'Введите дату рождения не позднее сегодняшней.';
+    return;
+  }
+  if (applyProfile(birth,state.horizon)) announce('Дата рождения сохранена.');
+});
+$('backup-download').addEventListener('click', () => {
+  const url = URL.createObjectURL(new Blob([createBackup(state)], {type:'application/json'}));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `pinarik-${iso(localToday())}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+});
+$('backup-open').addEventListener('click', () => {
+  $('backup-error').textContent = '';
+  $('backup-file').click();
+});
+$('backup-file').addEventListener('change', async event => {
+  const input = event.target;
+  const [file] = input.files;
+  input.value = '';
+  if (!file) return;
+  $('backup-open').disabled = true;
+  try {
+    if (file.size > backupLimit) throw new Error('Выберите резервную копию размером до 2 МБ.');
+    const restored = readBackup(await file.text());
+    if (!$('settings-dialog').open) return;
+    if (!confirm('Заменить текущий календарь данными из резервной копии?')) return;
+    const persisted = save(restored);
+    $('settings-dialog').close();
+    if (persisted) announce('Календарь восстановлен из резервной копии.');
+  } catch (error) {
+    $('backup-error').textContent = error.message;
+  } finally {
+    $('backup-open').disabled = false;
+  }
+});
+function defaultDate() {
+  return iso(localToday());
+}
+function openEvent(date, event = null) {
+  editing = event;
+  $('event-title').textContent = event ? 'Событие' : 'Новое событие';
+  $('event-name').value = event?.name || '';
+  $('event-date').value = date;
+  $('event-date').min = event && event.date < state.birth ? event.date : state.birth;
+  $('event-note').value = event?.note || '';
+  $('delete-event').hidden = !event;
+  $('event-error').textContent = '';
+  $('event-dialog').showModal();
+  $('event-name').focus();
+}
+for (const id of ['today-action','new-event','side-add','empty-add']) {
+  $(id).addEventListener('click', () => openEvent(defaultDate()));
+}
+$('cell-add').addEventListener('click', () => {
+  $('cell-dialog').close();
+  openEvent(iso(selectedDate));
+});
+$('event-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('event-name').value.trim();
+  const date = $('event-date').value;
+  if (!name || !Number.isFinite(parse(date))) {
+    $('event-error').textContent = 'Укажите название и дату события.';
+    return;
+  }
+  const record = {
+    id:editing?.id || newId(),
+    name, date, note:$('event-note').value.trim()
+  };
+  save({...state, events:[...state.events.filter(item => item.id !== record.id),record]});
+  $('event-dialog').close();
+});
+$('delete-event').addEventListener('click', () => {
+  if (!editing || !confirm(`Удалить событие «${editing.name}»?`)) return;
+  save({...state, events:state.events.filter(item => item.id !== editing.id)});
+  $('event-dialog').close();
+  $('side-add').focus();
+});
+for (const id of ['period-start-month','period-end-month']) {
+  const select = $(id);
+  select.add(new Option('Месяц',''));
+  for (let month = 0; month < 12; month++) {
+    const name = monthNames.format(Date.UTC(2020,month,1));
+    select.add(new Option(name,String(month+1).padStart(2,'0')));
+  }
+}
+function openPeriod(period = null) {
+  editingPeriod = period;
+  $('period-title').textContent = period ? 'Период' : 'Новый период';
+  $('period-name').value = period?.name || '';
+  $('period-start-year').value = period ? Number(period.start.slice(0,4)) : '';
+  $('period-end-year').value = period ? Number(period.end.slice(0,4)) : '';
+  $('period-start-month').value = period ? period.start.slice(5,7) : '';
+  $('period-end-month').value = period ? period.end.slice(5,7) : '';
+  $('period-color').value = period?.color || '#6879aa';
+  $('period-delete').hidden = !period;
+  $('period-error').textContent = '';
+  $('period-dialog').showModal();
+  $('period-name').focus();
+}
+for (const id of ['period-add','period-empty-add']) {
+  $(id).addEventListener('click', () => openPeriod());
+}
+$('period-form').addEventListener('input', () => { $('period-error').textContent = ''; });
+function periodMonth(side) {
+  const year = String($(`period-${side}-year`).valueAsNumber).padStart(4,'0');
+  return `${year}-${$(`period-${side}-month`).value}`;
+}
+function lastDayOfMonth(month) {
+  const date = new Date(parse(`${month}-01`));
+  date.setUTCMonth(date.getUTCMonth()+1,0);
+  return iso(date.getTime());
+}
+$('period-form').addEventListener('submit', event => {
+  event.preventDefault();
+  const name = $('period-name').value.trim();
+  const first = periodMonth('start');
+  const last = periodMonth('end');
+  if (!name || first > last) {
+    $('period-error').textContent = !name ? 'Введите название периода.' : 'Месяц окончания должен совпадать с месяцем начала или быть позже.';
+    return;
+  }
+  const start = editingPeriod?.start.slice(0,7) === first ? editingPeriod.start : `${first}-01`;
+  const end = editingPeriod?.end.slice(0,7) === last ? editingPeriod.end : lastDayOfMonth(last);
+  const id = editingPeriod?.id || newId();
+  const period = {id, name, start, end, color:$('period-color').value};
+  save({...state, periods:[...state.periods.filter(item => item.id !== id),period]});
+  $('period-dialog').close();
+  $('period-add').focus();
+});
+$('period-delete').addEventListener('click', () => {
+  if (!editingPeriod || !confirm(`Удалить период «${editingPeriod.name}»?`)) return;
+  save({...state, periods:state.periods.filter(item => item.id !== editingPeriod.id)});
+  $('period-dialog').close();
+  $('period-add').focus();
+});
+window.addEventListener('focus', () => {
+  if (!document.querySelector('dialog[open]') && positionedToday !== localToday()) render();
+});
+narrowChart.addEventListener('change', render);
+render();

@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+node_modules/
+*.log
+
+# Local Codex and Open Design state
+/.agents/
+/.codex/
+/.open-design/*
+!/.open-design/artifact/
+/.open-design/artifact/*
+!/.open-design/artifact/lifecalendar.html
+!/.open-design/artifact/lifecalendar.html.artifact.json
