@@ -26,6 +26,7 @@
     <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M4 16v5h16v-5"/></symbol>
     <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5"/></symbol>
     <symbol id="icon-open" viewBox="0 0 24 24"><path d="M13 4h7v7m0-7-8 8m7 1v7H4V5h7"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 5v6h-6m6 0a8 8 0 1 0-2 7"/></symbol>
   </svg>
 <header class="masthead">
   <div class="shell mast">
@@ -42,15 +43,8 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 1.5-3.3 1.6 1.6 0 0 1 1.2-2.7H18a3 3 0 0 0 3-3 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="11" r=".75"/><circle cx="10.5" cy="7.5" r=".75"/><circle cx="15" cy="7.5" r=".75"/></svg>
         </summary>
         <div class="theme-options">
-          <div class="theme-group" role="group" aria-labelledby="light-themes">
-            <p id="light-themes">Светлые</p>
-            <button type="button" class="button" data-theme-choice="light" aria-pressed="true"><span class="theme-preview" aria-hidden="true"></span>Светлая</button>
-            <button type="button" class="button" data-theme-choice="forest" aria-pressed="false"><span class="theme-preview" data-theme="forest" aria-hidden="true"></span>Лесная</button>
-          </div>
-          <div class="theme-group" role="group" aria-labelledby="dark-themes">
-            <p id="dark-themes">Тёмные</p>
-            <button type="button" class="button" data-theme-choice="dark" aria-pressed="false"><span class="theme-preview" data-theme="dark" aria-hidden="true"></span>Тёмная</button>
-          </div>
+          <button type="button" class="button" data-theme-choice="light" aria-pressed="true"><span class="theme-preview" aria-hidden="true"></span>Светлая</button>
+          <button type="button" class="button" data-theme-choice="dark" aria-pressed="false"><span class="theme-preview" data-theme="dark" aria-hidden="true"></span>Тёмная</button>
         </div>
       </details>
     </div>
@@ -111,6 +105,11 @@
         <ul class="history" id="history"></ul>
         <div class="empty" id="empty" hidden><p>Здесь появятся важные события вашей жизни.</p><button class="button" id="empty-add"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-plus"/></svg> Добавить первое событие</button></div>
       </section>
+      <figure class="panel life-quote" id="life-quote-card" hidden>
+        <button class="button quote-refresh" type="button" id="quote-refresh" aria-label="Обновить цитату" title="Обновить цитату"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-refresh"/></svg></button>
+        <blockquote id="life-quote"></blockquote>
+        <figcaption><span id="quote-author"></span> · <cite><a id="quote-source"></a></cite><span id="quote-translation" hidden> · перевод</span></figcaption>
+      </figure>
       <p class="local">Дата рождения, события и периоды сохраняются в этом браузере.</p>
     </aside>
   </div>

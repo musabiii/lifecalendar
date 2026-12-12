@@ -15,19 +15,12 @@
   --primary-hover:#ccd8df; --accent-hover:#f49271; --on-primary:#20272f; --on-accent:#281810;
   --field-line:#778694; --today-line:#778694; --error:#ffb5a4;
 }
-:root[data-theme="forest"],.theme-preview[data-theme="forest"] {
-  --paper:#e8eddf; --sheet:#f4f6ed; --ink:#263d2e; --muted:#4e6252;
-  --line:#c3cebc; --past:#42694c; --future:#d5dfc9; --orange:#895219; --event-mark:#c5752f;
-  --highlight:#dfe9d6; --hover:#e0e8d8; --entry-hover:#e8eee1;
-  --primary-hover:#365541; --accent-hover:#704014;
-  --field-line:#839581; --today-line:#879b81; --error:#973a2b;
-}
 * { box-sizing:border-box }
 [hidden] { display:none !important }
 body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 "Segoe UI",sans-serif }
 button,input,select,textarea { font:inherit }
 button { cursor:pointer; color:inherit }
-button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline:2px solid var(--orange); outline-offset:3px }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, .life-quote a:focus-visible { outline:2px solid var(--orange); outline-offset:3px }
 .shell { max-width:1376px; margin:auto; padding-inline:clamp(16px,4.4vw,68px) }
 .masthead { border-bottom:1px solid var(--line) }
 .mast { min-height:69px; display:flex; align-items:center; justify-content:space-between; gap:16px }
@@ -68,14 +61,12 @@ h1,h2,h3,p { margin:0 }
 .theme-menu summary svg { width:20px; height:20px }
 .theme-menu[open] summary { background:var(--hover) }
 .theme-options { z-index:5; width:190px; padding:6px; gap:4px }
-.theme-group { display:grid }
-.theme-group p { padding:5px 8px 2px; color:var(--muted); font-size:12px; font-weight:600 }
-.theme-group .button { justify-content:flex-start; gap:9px; border:0; padding:6px 8px; text-align:start }
+.theme-options .button { justify-content:flex-start; gap:9px; border:0; padding:6px 8px; text-align:start }
 .theme-preview { display:inline-grid; grid-template-columns:repeat(3,6px); gap:3px; align-items:center; padding:6px; border:1px solid var(--line); border-radius:4px; background:var(--sheet) }
 .theme-preview::before,.theme-preview::after { content:""; width:6px; height:6px; border-radius:50% }
 .theme-preview::before { background:var(--event-mark); box-shadow:9px 0 var(--past) }
 .theme-preview::after { grid-column:3; background:var(--future) }
-.theme-group .button[aria-pressed="true"]::after { content:""; width:6px; height:11px; margin-inline:auto 3px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg) }
+.theme-options .button[aria-pressed="true"]::after { content:""; width:6px; height:11px; margin-inline:auto 3px; border:solid currentColor; border-width:0 2px 2px 0; transform:translateY(-2px) rotate(45deg) }
 .theme-error { padding-bottom:8px }
 .scale { display:flex; border:1px solid var(--line); border-radius:5px; gap:2px; padding:2px }
 .scale .button { border:0; min-height:36px; padding:5px 10px }
@@ -153,6 +144,25 @@ button.cell:hover,button.cell:focus-visible { z-index:2; outline:2px solid var(-
 .chevron { color:var(--muted); font-size:19px }
 .empty { color:var(--muted); padding:13px 0 5px }
 .empty button { margin-top:10px }
+.life-quote {
+  margin:0;
+  padding:15px 18px;
+}
+.quote-refresh {
+  float:right;
+  width:42px;
+  margin:-8px -10px 0 6px;
+  padding:0;
+  border:0;
+  color:var(--muted);
+}
+.life-quote blockquote {
+  margin:0;
+  font:italic 18px/1.45 var(--serif);
+  white-space:pre-line;
+}
+.life-quote figcaption { clear:both; margin-top:9px; color:var(--muted); font-size:12px }
+.life-quote a { color:inherit; text-underline-offset:2px }
 .local { color:var(--muted); font-size:12px; padding:0 4px }
 .page-footer { margin:22px 0 26px; padding-top:12px; color:var(--muted); border-top:1px solid var(--line); font-size:12px }
 .print-sheet { display:none }
@@ -193,7 +203,7 @@ input[type="color"] { width:68px; cursor:pointer; padding:4px; background:var(--
   .workspace { grid-template-columns:1fr; padding-top:12px }
   .side { grid-template-columns:1fr 1fr }
   .today { grid-column:1/-1 }
-  .local { grid-column:1/-1 }
+  .life-quote,.local { grid-column:1/-1 }
 }
 @media (max-width:730px) {
   .mast { display:grid; grid-template-columns:1fr auto; column-gap:10px; row-gap:8px; padding-block:8px }

@@ -1,6 +1,7 @@
 import { backupLimit, createBackup, isoDate as iso, localToday, newId, parseDate as parse, readBackup, readCalendar, storageKey } from './calendar-data.js';
 
 import { renderPrintCalendar } from './calendar-print.js';
+import { quotes } from './calendar-quotes.js';
 
 const $ = id => document.getElementById(id);
 const day = 86400000;
@@ -652,4 +653,27 @@ window.addEventListener('beforeprint', () => {
   });
 });
 narrowChart.addEventListener('change', render);
+const quoteInterval = 60_000;
+let quoteIndex = Math.floor(Math.random() * quotes.length);
+function showQuote() {
+  const quote = quotes[quoteIndex];
+  $('life-quote').textContent = `«${quote.text}»`;
+  $('quote-author').textContent = quote.author;
+  $('quote-source').textContent = quote.work;
+  $('quote-source').href = quote.source;
+  $('quote-translation').hidden = !quote.translated;
+}
+function nextQuote() {
+  const offset = 1 + Math.floor(Math.random() * (quotes.length - 1));
+  quoteIndex = (quoteIndex + offset) % quotes.length;
+  showQuote();
+}
+showQuote();
+$('life-quote-card').hidden = false;
+let quoteTimer = setInterval(nextQuote, quoteInterval);
+$('quote-refresh').addEventListener('click', () => {
+  nextQuote();
+  clearInterval(quoteTimer);
+  quoteTimer = setInterval(nextQuote, quoteInterval);
+});
 render();

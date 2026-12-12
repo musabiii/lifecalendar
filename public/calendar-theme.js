@@ -1,6 +1,6 @@
 {
   const storageKey = 'pinarik-theme';
-  const themes = new Set(['light', 'dark', 'forest']);
+  const themes = new Set(['light', 'dark']);
   const root = document.documentElement;
   root.dataset.theme = 'light';
   try {
