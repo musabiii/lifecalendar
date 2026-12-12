@@ -156,6 +156,7 @@ function render() {
   $('mode-label').hidden = !state.demo;
   $('quick-birth').max = iso(today);
   $('quick-birth').value = state.demo ? '' : state.birth;
+  $('quick-horizon').value = state.horizon;
   const units = new Intl.PluralRules('ru').select(state.horizon);
   const yearWord = {one:'год',few:'года',many:'лет'}[units] || 'лет';
   $('range').textContent = `${new Date(birth).getUTCFullYear()}–${new Date(end).getUTCFullYear()} · ${numbers.format(state.horizon)} ${yearWord} обзора`;
@@ -242,14 +243,10 @@ function render() {
   $('grid').setAttribute('aria-label', monthly ? 'Месяцы жизни. Для перехода используйте стрелки.' : 'Недели жизни. Для перехода используйте стрелки.');
   $('grid').replaceChildren(grid);
   const unit = monthly ? 'месяц' : 'неделю';
-  $('chart-help').textContent = interactive
-    ? `Нажмите на клетку, чтобы открыть ${unit}.`
-    : `Нажмите на клетку или откройте ${unit} через «Найти дату».`;
-  $('lookup-submit-label').textContent = `Открыть ${unit}`;
+  $('chart-help').textContent = `Нажмите на клетку, чтобы открыть ${unit}.`;
   $('map-note').textContent = monthly
     ? 'Возраст в строке — сколько лет исполняется в этом календарном году.'
     : 'У каждой строки указан год и возраст на день рождения. Последняя клетка включает оставшиеся 1–2 дня года жизни.';
-  $('jump').hidden = !currentCell;
   $('today-label').textContent = currentCell ? (monthly ? 'Текущий месяц' : 'Текущая неделя') : 'Сегодня вне карты';
   $('today-action').hidden = !currentCell;
   if (currentCell) {
@@ -380,17 +377,11 @@ $('grid').addEventListener('keydown', event => {
   moveFocus(next);
   next.scrollIntoView({block:'nearest'});
 });
-$('jump').addEventListener('click', () => {
-  if (!currentCell) return;
-  currentCell.scrollIntoView({block:'center'});
-  if (narrowChart.matches) openCell(currentCell,localToday());
-  else moveFocus(currentCell);
-});
-function openCell(cell, date) {
+function openCell(cell) {
   if (!narrowChart.matches) moveFocus(cell);
   const selected = itemFor(cell);
   const today = localToday();
-  selectedDate = date ?? (cell === currentCell ? today : selected.from);
+  selectedDate = cell === currentCell ? today : selected.from;
   $('cell-title').textContent = selected.label;
   $('cell-dates').textContent = eventFmt.formatRange(selected.from, selected.to-day);
   const countdown = $('cell-countdown');
@@ -430,23 +421,6 @@ for (const view of ['weeks','months']) {
     if (state.view !== view) save({...state, view});
   });
 }
-$('lookup').addEventListener('click', () => {
-  const input = $('lookup-date');
-  input.min = state.birth;
-  input.max = iso(anniversary(parse(state.birth),state.horizon)-day);
-  input.value = currentCell ? iso(localToday()) : input.min;
-  $('lookup-dialog').showModal();
-  input.focus();
-});
-$('lookup-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const birth = parse(state.birth);
-  const date = parse($('lookup-date').value);
-  const cell = cells[cellIndex(date,birth,state.view === 'months')].cell;
-  $('lookup-dialog').close();
-  cell.scrollIntoView({block:'center'});
-  openCell(cell,date);
-});
 for (const button of document.querySelectorAll('dialog .close')) {
   button.addEventListener('click', () => button.closest('dialog').close());
 }
@@ -478,15 +452,23 @@ function applyProfile(birth,horizon) {
   const periods = state.demo ? state.periods.filter(item => !item.id.startsWith('sample-')) : state.periods;
   return save({...state, birth, horizon, demo:false, events, periods});
 }
-$('quick-birth').addEventListener('input', () => { $('quick-birth-error').textContent = ''; });
-$('quick-birth-form').addEventListener('submit', event => {
-  event.preventDefault();
-  const birth = $('quick-birth').value;
+$('quick-settings').addEventListener('input', () => { $('quick-settings-error').textContent = ''; });
+$('quick-birth').addEventListener('change', event => {
+  const birth = event.target.value;
   if (!Number.isFinite(parse(birth)) || parse(birth) > localToday()) {
-    $('quick-birth-error').textContent = 'Введите дату рождения не позднее сегодняшней.';
+    $('quick-settings-error').textContent = 'Введите дату рождения не позднее сегодняшней.';
     return;
   }
-  if (applyProfile(birth,state.horizon)) announce('Дата рождения сохранена.');
+  if ((state.demo || birth !== state.birth) && applyProfile(birth,state.horizon)) announce('Дата рождения сохранена.');
+});
+$('quick-horizon').addEventListener('change', event => {
+  const input = event.target;
+  if (!input.validity.valid) {
+    $('quick-settings-error').textContent = 'Введите целое число от 1 до 120.';
+    return;
+  }
+  const horizon = input.valueAsNumber;
+  if (horizon !== state.horizon && save({...state,horizon})) announce('Горизонт обзора сохранён.');
 });
 $('backup-download').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([createBackup(state)], {type:'application/json'}));
