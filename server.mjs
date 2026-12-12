@@ -5,6 +5,7 @@ const publicFiles = [
   ['/index.html', 'text/html; charset=utf-8'],
   ['/calendar.css', 'text/css; charset=utf-8'],
   ['/calendar.js', 'text/javascript; charset=utf-8'],
+  ['/calendar-theme.js', 'text/javascript; charset=utf-8'],
   ['/calendar-data.js', 'text/javascript; charset=utf-8'],
   ['/favicon.svg', 'image/svg+xml'],
   ['/calendar-print.js', 'text/javascript; charset=utf-8']

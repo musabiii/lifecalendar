@@ -244,7 +244,7 @@ function render() {
   $('chart-help').textContent = interactive
     ? `Нажмите на клетку, чтобы открыть ${unit}.`
     : `Нажмите на клетку или откройте ${unit} через «Найти дату».`;
-  $('lookup-submit').textContent = `Открыть ${unit}`;
+  $('lookup-submit-label').textContent = `Открыть ${unit}`;
   $('map-note').textContent = monthly
     ? 'Возраст в строке — сколько лет исполняется в этом календарном году.'
     : 'У каждой строки указан год и возраст на день рождения. Последняя клетка включает оставшиеся 1–2 дня года жизни.';
@@ -410,7 +410,10 @@ function openCell(cell, date) {
     const li = document.createElement('li');
     const button = document.createElement('button');
     button.className = 'button';
-    button.textContent = record.name;
+    const marker = document.createElement('span');
+    marker.className = 'swatch mark';
+    marker.setAttribute('aria-hidden', 'true');
+    button.append(marker, record.name);
     button.addEventListener('click', () => { $('cell-dialog').close(); openEvent(record.date,record); });
     li.append(button);
     return li;
