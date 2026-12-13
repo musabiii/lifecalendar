@@ -16,7 +16,7 @@ const numbers = new Intl.NumberFormat('ru-RU');
 const narrowChart = matchMedia('(max-width:760px)');
 const dates = new Intl.DateTimeFormat('ru-RU', {day:'numeric', month:'short', timeZone:'UTC'});
 const sample = {
-  demo:true, birth:'1994-06-18', horizon:90, view:'months',
+  demo:true, birth:'1994-06-18', horizon:70, view:'months',
   periods:[
     {id:'sample-period1', name:'Учёба в вузе', start:'2012-09-01', end:'2016-06-30', color:'#6879aa'},
     {id:'sample-period2', name:'Жизнь в новом городе', start:'2018-06-01', end:'2022-07-31', color:'#508575'}
