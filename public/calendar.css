@@ -51,8 +51,8 @@ h1,h2,h3,p { margin:0 }
 .chart { padding:21px 23px 20px }
 .chart-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px }
 .chart-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-.export-controls { display:flex; align-items:flex-start; gap:8px }
-#share-image { flex:none; width:42px; padding:0 }
+.export-controls { display:flex; flex-wrap:wrap; align-items:flex-start; gap:8px }
+.export-controls > .button { width:42px; padding:0 }
 #share-image[aria-busy="true"] { opacity:.55; cursor:wait }
 .print-menu,.theme-menu { position:relative }
 .print-menu summary,.theme-menu summary { cursor:pointer; list-style:none }

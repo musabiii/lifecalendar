@@ -635,20 +635,31 @@ function preparePrint(sheet, mode) {
   });
 }
 window.addEventListener('beforeprint', () => preparePrint($('print-sheet'),printMode));
+function makeCalendarImage() {
+  const sheet = $('print-sheet').cloneNode(true);
+  preparePrint(sheet,'color');
+  return createCalendarImage(sheet,`pinarik-${iso(localToday())}.png`);
+}
+$('download-image').addEventListener('click', () => {
+  try {
+    downloadCalendarImage(makeCalendarImage());
+  } catch {
+    announce('Не удалось скачать изображение календаря.');
+  }
+});
 const shareImage = $('share-image');
 shareImage.addEventListener('click', async () => {
   if (shareImage.hasAttribute('aria-busy')) return;
   shareImage.setAttribute('aria-busy','true');
   try {
-    const sheet = $('print-sheet').cloneNode(true);
-    preparePrint(sheet,'color');
-    const image = createCalendarImage(sheet,`pinarik-${iso(localToday())}.png`);
-    const data = {files:[image]};
-    if (typeof navigator.share === 'function' && navigator.canShare?.(data)) {
-      await navigator.share(data);
-    } else {
-      downloadCalendarImage(image);
+    if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+      const data = {files:[makeCalendarImage()]};
+      if (navigator.canShare(data)) {
+        await navigator.share(data);
+        return;
+      }
     }
+    announce('Системное меню «Поделиться» недоступно в этом браузере. Изображение можно скачать.');
   } catch (error) {
     if (error.name !== 'AbortError') announce('Не удалось поделиться изображением календаря.');
   } finally {
