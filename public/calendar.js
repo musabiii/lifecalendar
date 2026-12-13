@@ -1,6 +1,6 @@
 import { backupLimit, createBackup, isoDate as iso, localToday, newId, parseDate as parse, readBackup, readCalendar, storageKey } from './calendar-data.js';
 
-import { downloadCalendarImage, renderPrintCalendar } from './calendar-print.js';
+import { createCalendarImage, downloadCalendarImage, renderPrintCalendar } from './calendar-print.js';
 import { quotes } from './calendar-quotes.js';
 
 const $ = id => document.getElementById(id);
@@ -635,17 +635,24 @@ function preparePrint(sheet, mode) {
   });
 }
 window.addEventListener('beforeprint', () => preparePrint($('print-sheet'),printMode));
-const saveImage = $('save-image');
-saveImage.addEventListener('click', async () => {
-  saveImage.disabled = true;
+const shareImage = $('share-image');
+shareImage.addEventListener('click', async () => {
+  if (shareImage.hasAttribute('aria-busy')) return;
+  shareImage.setAttribute('aria-busy','true');
   try {
     const sheet = $('print-sheet').cloneNode(true);
     preparePrint(sheet,'color');
-    await downloadCalendarImage(sheet,`pinarik-${iso(localToday())}.png`);
-  } catch {
-    announce('Не удалось сохранить изображение календаря.');
+    const image = createCalendarImage(sheet,`pinarik-${iso(localToday())}.png`);
+    const data = {files:[image]};
+    if (typeof navigator.share === 'function' && navigator.canShare?.(data)) {
+      await navigator.share(data);
+    } else {
+      downloadCalendarImage(image);
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') announce('Не удалось поделиться изображением календаря.');
   } finally {
-    saveImage.disabled = false;
+    shareImage.removeAttribute('aria-busy');
   }
 });
 narrowChart.addEventListener('change', render);

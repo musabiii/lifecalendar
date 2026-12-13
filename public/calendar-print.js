@@ -261,7 +261,7 @@ function wrapText(context, text, width) {
   return lines;
 }
 
-export async function downloadCalendarImage(sheet, filename) {
+export function createCalendarImage(sheet, filename) {
   const canvas = document.createElement('canvas');
   const context = canvas.getContext('2d');
   const map = sheet.querySelector('.print-map');
@@ -328,12 +328,19 @@ export async function downloadCalendarImage(sheet, filename) {
     columnX += column.columnWidth + 18;
   }
 
-  const png = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
-  if (!png) throw new Error('PNG encoding failed');
+  // Encode before yielding so the native share dialog can use the current click.
+  const data = canvas.toDataURL('image/png');
+  const prefix = 'data:image/png;base64,';
+  if (!data.startsWith(prefix)) throw new Error('PNG encoding failed');
+  const png = Uint8Array.from(atob(data.slice(prefix.length)), character => character.charCodeAt(0));
+  return new File([png],filename,{type:'image/png'});
+}
+
+export function downloadCalendarImage(png) {
   const url = URL.createObjectURL(png);
   const link = document.createElement('a');
   link.href = url;
-  link.download = filename;
+  link.download = png.name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url),1000);
 }

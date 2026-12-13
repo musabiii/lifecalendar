@@ -51,8 +51,9 @@ h1,h2,h3,p { margin:0 }
 .chart { padding:21px 23px 20px }
 .chart-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px }
 .chart-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-#save-image { width:42px; padding:0 }
-#save-image:disabled { opacity:.55; cursor:wait }
+.export-controls { display:flex; align-items:flex-start; gap:8px }
+#share-image { flex:none; width:42px; padding:0 }
+#share-image[aria-busy="true"] { opacity:.55; cursor:wait }
 .print-menu,.theme-menu { position:relative }
 .print-menu summary,.theme-menu summary { cursor:pointer; list-style:none }
 .print-menu summary::-webkit-details-marker,.theme-menu summary::-webkit-details-marker { display:none }

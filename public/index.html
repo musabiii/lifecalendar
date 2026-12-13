@@ -17,7 +17,7 @@
     <symbol id="icon-months" viewBox="0 0 24 24"><path d="M8 3v4m8-4v4M4 10h16M4 15h16m-8-5v11 M4 5h16v16H4z"/></symbol>
     <symbol id="icon-today" viewBox="0 0 24 24"><path d="M8 3v4m8-4v4M4 10h16 M4 5h16v16H4z M12 14v3m-1.5-1.5h3"/></symbol>
     <symbol id="icon-printer" viewBox="0 0 24 24"><path d="M7 8V3h10v5M7 17H4V8h16v9h-3M7 14h10v7H7zm9-3h1"/></symbol>
-    <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M4 7h4l2-3h4l2 3h4a1 1 0 0 1 1 1v11H3V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M8 10H5v11h14V10h-3"/></symbol>
     <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="icon-color" viewBox="0 0 24 24"><path d="M12 3 4 14a8 8 0 0 0 16 0L12 3Z"/></symbol>
     <symbol id="icon-contrast" viewBox="0 0 24 24"><path d="M12 4a8 8 0 1 0 0 16m0-16a8 8 0 0 1 0 16V4Zm1 2 4 4m-4 0 6 6m-6-2 4 4m-4 0 1 1"/></symbol>
@@ -60,15 +60,17 @@
             <button class="button" id="view-weeks" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-weeks"/></svg> Недели</button>
             <button class="button" id="view-months" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-months"/></svg> Месяцы</button>
           </div>
-          <button class="button" type="button" id="save-image" aria-label="Скачать изображение календаря" title="Скачать изображение календаря (PNG)"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-camera"/></svg></button>
-          <details class="print-menu" id="print-menu">
-            <summary class="button" id="print-calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-printer"/></svg> Печать <svg class="print-chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></summary>
-            <div class="print-options" role="group" aria-label="Варианты печати">
-              <button class="button" type="button" data-print-mode="color"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-color"/></svg> Как есть</button>
-              <button class="button" type="button" data-print-mode="monochrome"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-contrast"/></svg> Чёрно-белый</button>
-              <button class="button" type="button" data-print-mode="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-tiles"/></svg> Пустые плитки</button>
-            </div>
-          </details>
+          <div class="export-controls">
+            <details class="print-menu" id="print-menu">
+              <summary class="button" id="print-calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-printer"/></svg> Печать <svg class="print-chevron" viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-chevron"/></svg></summary>
+              <div class="print-options" role="group" aria-label="Варианты печати">
+                <button class="button" type="button" data-print-mode="color"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-color"/></svg> Как есть</button>
+                <button class="button" type="button" data-print-mode="monochrome"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-contrast"/></svg> Чёрно-белый</button>
+                <button class="button" type="button" data-print-mode="empty"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-tiles"/></svg> Пустые плитки</button>
+              </div>
+            </details>
+            <button class="button" type="button" id="share-image" aria-label="Поделиться изображением календаря" title="Поделиться изображением календаря"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#icon-share"/></svg></button>
+          </div>
         </div>
       </div>
       <p class="status" id="status" role="status"></p>
