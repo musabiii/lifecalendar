@@ -1,6 +1,6 @@
 import { backupLimit, createBackup, isoDate as iso, localToday, newId, parseDate as parse, readBackup, readCalendar, storageKey } from './calendar-data.js';
 
-import { renderPrintCalendar } from './calendar-print.js';
+import { downloadCalendarImage, renderPrintCalendar } from './calendar-print.js';
 import { quotes } from './calendar-quotes.js';
 
 const $ = id => document.getElementById(id);
@@ -624,15 +624,29 @@ printMenu.addEventListener('keydown', event => {
 document.addEventListener('click', event => {
   if (printMenu.open && !printMenu.contains(event.target)) printMenu.open = false;
 });
-window.addEventListener('beforeprint', () => {
+function preparePrint(sheet, mode) {
   const today = localToday();
   if (positionedToday !== today) render();
-  renderPrintCalendar($('print-sheet'),{
+  renderPrintCalendar(sheet,{
     cells, columns:columnsCount, monthly:state.view === 'months', today,
     range:$('range').textContent, demo:state.demo, birth:state.birth,
     decades:nextDecades(parse(state.birth),today,state.horizon),
-    mode:printMode
+    mode
   });
+}
+window.addEventListener('beforeprint', () => preparePrint($('print-sheet'),printMode));
+const saveImage = $('save-image');
+saveImage.addEventListener('click', async () => {
+  saveImage.disabled = true;
+  try {
+    const sheet = $('print-sheet').cloneNode(true);
+    preparePrint(sheet,'color');
+    await downloadCalendarImage(sheet,`pinarik-${iso(localToday())}.png`);
+  } catch {
+    announce('Не удалось сохранить изображение календаря.');
+  } finally {
+    saveImage.disabled = false;
+  }
 });
 narrowChart.addEventListener('change', render);
 const quoteInterval = 60_000;

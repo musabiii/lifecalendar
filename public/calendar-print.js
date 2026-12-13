@@ -203,3 +203,137 @@ export function renderPrintCalendar(sheet, {cells, columns, monthly, today, rang
   const note = sheet.querySelector('.print-age-note');
   note.textContent = monthly ? 'Возраст в строке показывает, сколько лет исполняется в этом календарном году.' : 'Каждая строка начинается в день рождения.';
 }
+
+function paintGraphic(context, graphic, x, y) {
+  context.save();
+  context.translate(x,y);
+  context.textBaseline = 'alphabetic';
+  for (const shape of graphic.querySelectorAll('path, rect, text')) {
+    const attribute = name => shape.getAttribute(name) ?? shape.parentElement.getAttribute(name);
+    const fill = attribute('fill');
+    if (shape.localName === 'text') {
+      context.font = `${attribute('font-weight') ?? 400} ${attribute('font-size')}px ${attribute('font-family')}`;
+      const anchor = attribute('text-anchor');
+      context.textAlign = anchor === 'middle' ? 'center' : anchor === 'end' ? 'right' : 'left';
+      context.fillStyle = fill;
+      context.fillText(shape.textContent,Number(attribute('x')),Number(attribute('y')));
+      continue;
+    }
+
+    const path = new Path2D(attribute('d') ?? '');
+    if (shape.localName === 'rect') {
+      path.roundRect(...['x','y','width','height','rx'].map(name => Number(attribute(name))));
+    }
+    if (fill !== 'none') {
+      context.fillStyle = fill;
+      context.fill(path);
+    }
+    const stroke = attribute('stroke');
+    if (stroke) {
+      context.strokeStyle = stroke;
+      context.lineWidth = Number(attribute('stroke-width'));
+      context.stroke(path);
+    }
+  }
+  context.restore();
+}
+
+function wrapText(context, text, width) {
+  const lines = [];
+  let line = '';
+  for (const word of text.trim().split(/\s+/)) {
+    const candidate = line ? `${line} ${word}` : word;
+    if (context.measureText(candidate).width <= width) {
+      line = candidate;
+      continue;
+    }
+    if (line) lines.push(line);
+    line = '';
+    for (const character of word) {
+      if (line && context.measureText(line + character).width > width) {
+        lines.push(line);
+        line = '';
+      }
+      line += character;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+export async function downloadCalendarImage(sheet, filename) {
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  const map = sheet.querySelector('.print-map');
+  const mapWidth = Number(map.getAttribute('width'));
+  const mapHeight = Number(map.getAttribute('height'));
+  const margin = 32;
+  const width = mapWidth + margin*2;
+  const textFont = '13px Arial, sans-serif';
+  const lineHeight = 18;
+  const mapTop = margin + 87;
+  const noteTop = mapTop + mapHeight + 8;
+  const detailsTop = noteTop + 29;
+  const sections = sheet.querySelector('.print-details');
+  const weights = sections.querySelector('.print-decades').hidden ? [1,1] : [1,1.15,.8];
+  const available = mapWidth - 18*(weights.length-1);
+  const totalWeight = weights.reduce((sum,weight) => sum + weight,0);
+  const columns = [...sections.children].filter(section => !section.hidden).map((section,index) => {
+    const columnWidth = available*weights[index]/totalWeight;
+    context.font = textFont;
+    const items = [...section.querySelectorAll('li')].map(item => {
+      const icon = item.querySelector('svg');
+      return {icon, lines:wrapText(context,item.textContent,columnWidth - (icon ? 30 : 0))};
+    });
+    const height = 23 + items.reduce((sum,item) => sum + item.lines.length*lineHeight + 3,0);
+    return {title:section.querySelector('h2').textContent, columnWidth, items, height};
+  });
+  const height = Math.ceil(detailsTop + Math.max(0,...columns.map(column => column.height)) + margin);
+  const scale = Math.min(2,8192/height,Math.sqrt(16_000_000/(width*height)));
+  canvas.width = Math.ceil(width*scale);
+  canvas.height = Math.ceil(height*scale);
+  context.scale(scale,scale);
+  context.fillStyle = '#fff';
+  context.fillRect(0,0,canvas.width/scale,canvas.height/scale);
+  context.fillStyle = '#111';
+  context.textBaseline = 'top';
+  context.font = 'bold 28px Georgia, serif';
+  context.fillText(sheet.querySelector('h1').textContent,margin,margin);
+  context.font = '14px Arial, sans-serif';
+  context.fillText(sheet.querySelector('.print-caption').textContent,margin,margin+35);
+  context.font = textFont;
+  let legendX = margin;
+  for (const item of sheet.querySelectorAll('.print-key li')) {
+    paintGraphic(context,item.querySelector('svg'),legendX,margin+63);
+    context.fillText(item.textContent,legendX+30,margin+62);
+    legendX += 50 + context.measureText(item.textContent).width;
+  }
+  paintGraphic(context,map,margin,mapTop);
+  context.font = '11px Arial, sans-serif';
+  context.fillText(sheet.querySelector('.print-age-note').textContent,margin,noteTop);
+  let columnX = margin;
+  for (const column of columns) {
+    context.font = 'bold 14px Arial, sans-serif';
+    context.fillText(column.title,columnX,detailsTop);
+    context.font = textFont;
+    let y = detailsTop + 23;
+    for (const {icon, lines} of column.items) {
+      if (icon) paintGraphic(context,icon,columnX,y+1);
+      for (const line of lines) {
+        context.fillText(line,columnX + (icon ? 30 : 0),y);
+        y += lineHeight;
+      }
+      y += 3;
+    }
+    columnX += column.columnWidth + 18;
+  }
+
+  const png = await new Promise(resolve => canvas.toBlob(resolve,'image/png'));
+  if (!png) throw new Error('PNG encoding failed');
+  const url = URL.createObjectURL(png);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
